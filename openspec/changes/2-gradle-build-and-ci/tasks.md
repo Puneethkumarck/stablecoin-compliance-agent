@@ -114,7 +114,7 @@ Test tiers used below:
 
 ## 7. CI workflows
 
-- [ ] 7.1 Write `.github/workflows/ci.yml` and `.github/workflows/evaluation.yml` per design D9:
+- [x] 7.1 Write `.github/workflows/ci.yml` and `.github/workflows/evaluation.yml` per design D9:
   - **`ci.yml`:** triggers on `push` and `pull_request`, with job `build`: wrapper validation, Temurin 25, setup-gradle, `./gradlew build`, and reports uploaded on failure
   - **`evaluation.yml`:** triggers only on `pull_request`, with job `evaluationTest` running `./gradlew evaluationTest`
   - both: `concurrency`, `permissions: contents: read`, action versions confirmed current, and a comment that the job names are required check names
