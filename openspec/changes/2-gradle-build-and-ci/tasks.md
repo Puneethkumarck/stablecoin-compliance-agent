@@ -58,6 +58,7 @@ Test tiers used below:
 
   Verify that the threshold tests fail before 3.4.
 - [x] 3.4 Add JaCoCo to `sca.java-conventions`. Pin the tool version from the catalog, verify per module at the `BUNDLE` level with line 0.80 and branch 0.70, exclude `**/*Application.class` and `**/*MapperImpl.class`, and wire it into `check` with an HTML and XML report (D5). If the empty-module test fails, add the `onlyIf` fallback from design R3. Verify that the 3.3 functional-tests pass.
+- [x] 3.5 Following the owner's review on #26, make Spotless fail `check` on fully qualified type names (`shortenFullyQualifiedTypes`) as well as unused imports, and add Lombok to every source set so tests use `@SneakyThrows`. Write the functional tests first: `shouldFailCheckOnFullyQualifiedTypeName`, `shouldFailCheckOnUnusedImport`, `shouldImportFullyQualifiedTypesOnSpotlessApply` and `shouldCompileLombokInEverySourceSet`. Verify that they pass and that the deployables' tests use `@SneakyThrows`.
 
 ## 4. Test tiers
 

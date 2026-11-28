@@ -115,7 +115,9 @@ The `-api` modules apply the same verification to their `test` data.
 *Alternative:* a single root report aggregated across modules. It hides a poorly covered module behind a well covered one, and the standards state the thresholds per service.
 
 ### D6. Spotless with palantir-java-format, on every Java source set
-`spotless { java { target("src/*/java/**/*.java"); palantirJavaFormat(<catalog version>); removeUnusedImports(); formatAnnotations() } }`. Spotless adds `spotlessCheck` to `check` itself. The target glob covers every source set, including `testFixtures` and the three test suites.
+`spotless { java { target("src/*/java/**/*.java"); shortenFullyQualifiedTypes(); removeUnusedImports(); palantirJavaFormat(<catalog version>); formatAnnotations() } }`. `shortenFullyQualifiedTypes()` (Spotless 8.x) rewrites a fully qualified type name as an import plus the simple name, so `spotlessCheck` fails on any FQN, following the owner's review on #26. It runs before palantir, which then orders the imports it added.
+
+**Lombok in every source set:** `sca.java-conventions` adds Lombok as `compileOnly` and `annotationProcessor` to every source set (main, test fixtures and each test tier), at the version the Spring Boot BOM manages. Tests use `@SneakyThrows` instead of `throws` clauses (`coding-standards.md` §6.2). Spotless adds `spotlessCheck` to `check` itself. The target glob covers every source set, including `testFixtures` and the three test suites.
 
 ### D7. Java 25 toolchain, provisioned automatically
 `settings.gradle.kts` applies `org.gradle.toolchains.foojay-resolver-convention` 1.0.0. That version is pinned inline, because settings plugins cannot read the version catalog. It is the one exception to "no inline versions", and it is recorded in PRD §9 and in a comment in the catalog. `sca.java-conventions` sets `languageVersion = 25` and no vendor, so a locally installed JDK 25 is used if there is one, and otherwise one is downloaded. CI installs Temurin 25 with `actions/setup-java`, so CI downloads nothing.

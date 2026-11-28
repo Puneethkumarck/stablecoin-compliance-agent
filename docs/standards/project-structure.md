@@ -55,7 +55,7 @@ Shared build configuration lives in precompiled convention plugins in the `build
 
 | Plugin | Applied to | What it does |
 |--------|-----------|--------------|
-| `sca.java-conventions` | every module (through the plugins below) | Java 25 toolchain; Spotless with palantir-java-format on every source set; JUnit Jupiter from the Boot BOM; JaCoCo verification in `check` (80% line, 70% branch, excluding `*Application` and `*MapperImpl`) |
+| `sca.java-conventions` | every module (through the plugins below) | Java 25 toolchain; Spotless on every source set (palantir-java-format, fully qualified type names replaced by imports, unused imports removed); Lombok in every source set; JUnit Jupiter from the Boot BOM; JaCoCo verification in `check` (80% line, 70% branch, excluding `*Application` and `*MapperImpl`) |
 | `sca.api-library` | `ingester-api`, `answering-api` | `java-library`, `java-test-fixtures`, the module rules |
 | `sca.spring-boot-deployable` | `ingester`, `answering` | Spring Boot and dependency-management plugins, `java-test-fixtures`, the `integrationTest` and `businessTest` suites (in `check`), the module rules |
 | `sca.evaluation-test` | `answering` | The `evaluationTest` suite, which is never part of `check` or `build` |

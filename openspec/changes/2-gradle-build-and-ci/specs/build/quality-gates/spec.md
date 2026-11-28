@@ -14,15 +14,23 @@ Every Java module SHALL compile and run its tests with Java 25, whatever JDK the
 - **THEN** the build still compiles and tests with Java 25 and succeeds
 
 ### Requirement: Formatting is enforced by check
-`check` SHALL fail when any Java source file in any module, in any source set, is not formatted with palantir-java-format. A separate command SHALL reformat the sources.
+`check` SHALL fail when any Java source file in any module, in any source set, is not formatted with palantir-java-format, refers to a type by its fully qualified name instead of an import, or has an unused import. A separate command SHALL fix all three.
 
 #### Scenario: Unformatted source fails check
 - **WHEN** a Java file that palantir-java-format would change is committed and `./gradlew check` runs
 - **THEN** `check` fails and names the file
 
+#### Scenario: Fully qualified type name fails check
+- **WHEN** a Java file refers to a type by its fully qualified name instead of importing it, and `./gradlew check` runs
+- **THEN** `check` fails and names the file
+
+#### Scenario: Unused import fails check
+- **WHEN** a Java file has an import it never uses, and `./gradlew check` runs
+- **THEN** `check` fails and names the file
+
 #### Scenario: Formatting can be applied
 - **WHEN** a developer runs `./gradlew spotlessApply` and then `./gradlew check`
-- **THEN** the formatting check passes
+- **THEN** the formatting check passes, with fully qualified type names replaced by imports and unused imports removed
 
 ### Requirement: Coverage thresholds are enforced by check
 `check` SHALL fail when a module's production code has less than 80% line coverage or less than 70% branch coverage. Coverage SHALL count the unit, integration and business test tiers, but not the evaluation suite.

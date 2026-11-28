@@ -53,9 +53,10 @@ class TierCoverageTest {
 
             import static org.assertj.core.api.Assertions.assertThat;
 
+            import org.junit.jupiter.api.Tag;
             import org.junit.jupiter.api.Test;
 
-            ${if (tag.isEmpty()) "" else "@org.junit.jupiter.api.Tag(\"$tag\")"}
+            ${if (tag.isEmpty()) "" else "@Tag(\"$tag\")"}
             class $name {
                 @Test
                 void shouldGreet() {

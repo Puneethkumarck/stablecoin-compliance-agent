@@ -701,6 +701,8 @@ import jakarta...;         // Jakarta imports
 import org...;             // Framework imports (Spring, JUnit, etc.)
 ```
 
+**Import every type; never write a fully qualified name in code.** Spotless enforces this: `spotlessCheck` fails on a fully qualified type name or an unused import, and `./gradlew spotlessApply` rewrites the name as an import. The one exception is two types with the same simple name in one file, where the compiler needs one of them qualified.
+
 **Prefer static imports.** Reference static members — constants (`HttpStatus.CREATED`, `MediaType.APPLICATION_JSON`, `RoundingMode.HALF_UP`), enum values (`PolicyVerdict.REJECTED`), and static methods (`Objects.requireNonNull`, `UuidCreator.getTimeOrderedEpoch`) — via `import static` and use the bare name (`CREATED`, `requireNonNull`).
 
 ```java

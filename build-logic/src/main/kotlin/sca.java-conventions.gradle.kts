@@ -14,12 +14,23 @@ java {
     }
 }
 
+// Every class is referenced through an import: fully qualified type names are replaced by imports,
+// and unused imports are removed, before palantir-java-format orders and formats the result.
 spotless {
     java {
         target("src/*/java/**/*.java")
-        palantirJavaFormat(catalogVersion("palantir-java-format"))
+        shortenFullyQualifiedTypes()
         removeUnusedImports()
+        palantirJavaFormat(catalogVersion("palantir-java-format"))
         formatAnnotations()
+    }
+}
+
+// Lombok in every source set (main, test fixtures and each test tier), at the version the Spring Boot BOM manages.
+sourceSets.configureEach {
+    listOf(compileOnlyConfigurationName, annotationProcessorConfigurationName).forEach { configuration ->
+        dependencies.add(configuration, dependencies.platform(catalogLibrary("spring-boot-dependencies")))
+        dependencies.add(configuration, "org.projectlombok:lombok")
     }
 }
 
