@@ -633,7 +633,7 @@ public abstract class RestControllerAbstractTest extends FullContextIntegrationT
     }
 
     protected void assertForbiddenApiError(MvcResult mvcResult) {
-        assertApiError(mvcResult, FORBIDDEN, String.valueOf(FORBIDDEN.value()), "Access Denied");
+        assertApiError(mvcResult, FORBIDDEN, FORBIDDEN_CODE, "Access Denied"); // SCA-ANS-0003, added with security in E5
     }
 
     protected void assertBadRequestApiError(
@@ -797,70 +797,61 @@ class QuestionFlowBusinessTest extends BusinessTest {
 
 ## 10. Architecture Test (MANDATORY)
 
-Every new service must include ArchUnit architecture tests. This must be the **first test** written for a new project.
+Every deployable has ArchUnit architecture tests in `src/test`, run by `check`. They are the first tests written for a new deployable.
 
-### Layered Architecture Test
+### The Rules
+
+Each deployable has an `ArchitectureRules` class that builds every rule from a base package, so the same rule runs against the production classes and against test fixtures.
+
+| Rule | Fails when |
+|------|------------|
+| Layer membership | a class sits outside `domain`, `application` and `infrastructure`, other than the `@SpringBootApplication` class |
+| Dependency direction | the domain depends on application or infrastructure, or application and infrastructure depend on each other |
+| Domain Spring allowlist | the domain depends on Spring outside `stereotype`, `transaction` and `data.domain` |
+| Domain without JPA | the domain depends on `jakarta.persistence` |
+| Package-private adapters | a public infrastructure class implements a domain interface, directly or through a superclass |
+| No controllers (ingester only) | a class is a `@Controller`, a `@RestController` or a controller advice |
 
 ```java
-@AnalyzeClasses(packages = "com.{org}.{domain}.{service}")
-class ArchitectureTest {
+final class ArchitectureRules {
 
-    private static final String BASE = "com.{org}.{domain}.{service}";
+    static ArchRule layersPointToTheDomain(String base) {
+        return layeredArchitecture()
+                .consideringOnlyDependenciesInLayers()
+                .withOptionalLayers(true)
+                .layer("APPLICATION").definedBy(base + ".application..")
+                .layer("DOMAIN").definedBy(base + ".domain..")
+                .layer("INFRASTRUCTURE").definedBy(base + ".infrastructure..")
+                .whereLayer("APPLICATION").mayOnlyAccessLayers("DOMAIN")
+                .whereLayer("INFRASTRUCTURE").mayOnlyAccessLayers("DOMAIN")
+                .whereLayer("DOMAIN").mayNotAccessAnyLayer();
+    }
 
-    @ArchTest
-    static final ArchRule layered_architecture =
-        Architectures.layeredArchitecture()
-            .consideringOnlyDependenciesInLayers()
-            .withOptionalLayers(true)
-            .layer("APPLICATION").definedBy(BASE + ".application..")
-            .layer("DOMAIN").definedBy(BASE + ".domain..")
-            .layer("INFRASTRUCTURE").definedBy(BASE + ".infrastructure..")
+    static ArchRule domainUsesOnlyAllowedSpring(String base) {
+        return noClasses().that().resideInAPackage(base + ".domain..")
+                .should().dependOnClassesThat(resideInAPackage("org.springframework..")
+                        .and(resideOutsideOfPackages(
+                                "org.springframework.stereotype..",
+                                "org.springframework.transaction..",
+                                "org.springframework.data.domain..")))
+                .allowEmptyShould(true);
+    }
 
-            .whereLayer("APPLICATION").mayOnlyAccessLayers("DOMAIN")
-            .whereLayer("DOMAIN").mayNotAccessAnyLayer()
-            .whereLayer("INFRASTRUCTURE").mayOnlyAccessLayers("DOMAIN");
+    // ... one static method per rule in the table
 }
 ```
 
-### Individual Rules (Alternative Style)
+**Why allow `@Transactional` in domain?** Domain command handlers own transaction boundaries. This keeps business orchestration in the domain layer and controllers as thin DTO-mapping shells. **Why `data.domain`?** Query ports take and return `Pageable`, `Sort` and `Page`.
 
-```java
-// Rule 1: domain must NOT depend on infrastructure
-@ArchTest
-static final ArchRule domain_does_not_depend_on_infrastructure =
-    noClasses().that().resideInAPackage(BASE + ".domain..")
-        .should().dependOnClassesThat().resideInAPackage(BASE + ".infrastructure..");
+### Real Code and Negative Tests
 
-// Rule 2: domain must NOT depend on application
-@ArchTest
-static final ArchRule domain_does_not_depend_on_application =
-    noClasses().that().resideInAPackage(BASE + ".domain..")
-        .should().dependOnClassesThat().resideInAPackage(BASE + ".application..");
+- `{Deployable}ArchitectureTest` runs every rule on the production classes, imported from the module's jar or class directory the way `{Deployable}RootPackageTest` does. With `java-test-fixtures`, the main classes reach the test classpath as a jar, so import it with `importJar`.
+- `{Deployable}ArchitectureRulesTest` runs every rule against test-only fixture classes under `<root>.archfixture.<case>`, with that package as the base, and asserts that the failure report names the fixture class. Fixtures that must pass (for example, a domain class with `@Service` and `@Transactional`) assert that there is no violation. A rule that stops matching its fixture fails its test.
+- Don't use `@AnalyzeClasses`. It imports the test classpath, so the fixtures would break the check on the real code.
 
-// Rule 3: domain must NOT import JPA
-@ArchTest
-static final ArchRule domain_does_not_use_jpa =
-    noClasses().that().resideInAPackage(BASE + ".domain..")
-        .should().dependOnClassesThat().resideInAPackage("jakarta.persistence..");
+### Rules That Match Nothing Yet
 
-// Rule 4: domain allows only @Component, @Service, @Transactional from Spring
-@ArchTest
-static final ArchRule domain_limited_spring =
-    noClasses().that().resideInAPackage(BASE + ".domain..")
-        .should().dependOnClassesThat(
-            resideInAPackage("org.springframework..")
-                .and(resideOutsideOfPackage("org.springframework.stereotype.."))
-                .and(resideOutsideOfPackage("org.springframework.transaction.."))
-        );
-
-// Rule 5: infrastructure must NOT depend on application controllers
-@ArchTest
-static final ArchRule infrastructure_does_not_depend_on_controllers =
-    noClasses().that().resideInAPackage(BASE + ".infrastructure..")
-        .should().dependOnClassesThat().resideInAPackage(BASE + ".application.controller..");
-```
-
-**Why allow `@Transactional` in domain?** Domain command handlers own transaction boundaries. This keeps business orchestration in the domain layer and controllers as thin DTO-mapping shells.
+A rule that can match no classes yet (no adapters exist) calls `.allowEmptyShould(true)` itself. The layered rule uses `withOptionalLayers(true)` instead. There is no project-wide `archRule.failOnEmptyShould=false`, so every other rule, including the root-package rule, stays strict.
 
 ---
 
@@ -1034,7 +1025,7 @@ Scoring against the approved test set (PRD section 8: 100% supported claims, 100
 | Retrieval queries (pgvector / full-text) | Integration | (inherited from base) | `FullContextIntegrationTest` |
 | Model-backed pipeline steps | Unit | `@ExtendWith(MockitoExtension.class)` | None |
 | Quality-bar scoring (real model) | Evaluation (CI, separate task) | `@Tag("evaluation")` | None decided |
-| Architecture layer rules | Unit | `@AnalyzeClasses` | None |
+| Architecture layer rules | Unit | None (plain JUnit, rules from `ArchitectureRules`, §10) | None |
 | Full lifecycle flows | Business | (inherited from base) | `BusinessTest` |
 
 ### `@Nested` Test Classes

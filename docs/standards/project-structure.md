@@ -226,6 +226,8 @@ Every tier can use the deployable's `testFixtures`. Coverage counts `test`, `int
     └── common/
 ```
 
+The ingester has no `application/controller/`. It serves no API (ADR 0019), so it has no `GlobalExceptionHandler`, and its `ErrorCodes` sits in `domain/exceptions/`.
+
 Messaging: the ingester has `domain/port/EventPublisher.java` and `infrastructure/messaging/` (outbox publisher and handler). Answering has `application/stream/` for its Kafka listeners. See the [system design](../design/system-design.md) §3 and the [ArcPay outbox reference](../reference/arcpay-events-outbox-kb.md).
 
 ---

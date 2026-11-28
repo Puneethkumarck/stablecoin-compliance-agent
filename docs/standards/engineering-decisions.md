@@ -17,7 +17,7 @@ For implementation patterns see [backend-patterns-template.md](backend-patterns-
 | 005 | `@Transactional` on Handlers (was TransactionalProxy) | Adopted with changes | Always — transaction boundary on the handler method |
 | 006 | Outbox Pattern for Event Publishing | Adopted with changes | Every event the ingester publishes — namastack outbox to Kafka |
 | 007 | Multi-Tenancy via Composite Keys | Adopted with changes | Tenant-scoped data only (Questions, Answer records, Profiles) |
-| 008 | Exception Hierarchy | Adopted with changes | Always — one HTTP-oriented hierarchy, one prefix |
+| 008 | Exception Hierarchy | Adopted with changes | Always — plain domain exceptions, codes and statuses assigned in the handler, one prefix |
 | 009 | Standard Error Response (ApiError) | Adopted with changes | Always — consistent API error format |
 | 010 | Pessimistic Locking | Adopted | When concurrent writes to same entity must be serialized |
 | 011 | UUID v7 | Adopted | Time-sorted IDs for entities the database creates. Not for Versions, Provisions or Passages, whose identity is deterministic (project ADR 0020) |
@@ -275,31 +275,20 @@ Answer records are insert-only (project ADR [0009](../adr/0009-answer-records-ar
 
 ---
 
-## ADR-008: Dual Exception Hierarchies
+## ADR-008: Exception Hierarchies (Not Used)
 
-**Status:** Adopted with changes. Each deployable uses the same single hierarchy: the HTTP-oriented `ClientException`/`SystemException` pair with the project error-code prefix `SCA` and an area per deployable. The retryability-oriented hierarchy and `OutboxEventMappable` are dropped: events go through the outbox (ADR 0022), but exceptions are never mapped to events.
+**Status:** Adopted with changes. Neither hierarchy is used. Domain exceptions are plain `RuntimeException` subclasses with a contextual message and no error code or HTTP status (coding-standards §2.6). Answering's `GlobalExceptionHandler` assigns each exception type one status and one code (coding-standards §3.2). The HTTP-oriented `ClientException`/`SystemException` pair was dropped in #4: it put `org.springframework.http.HttpStatus` in the domain, which the architecture rules forbid (testing-standards §10). The retryability-oriented hierarchy and `OutboxEventMappable` are dropped as well: events go through the outbox (ADR 0022), but exceptions are never mapped to events. Where a caller must decide whether to retry, a plain domain marker interface says so (backend-patterns-template §6.3).
 
-**Context:** Two exception patterns are common: one HTTP-oriented and one retryability-oriented. This project needs only the HTTP-oriented one.
+**Context:** Two exception patterns are common: one HTTP-oriented and one retryability-oriented. Both put transport concerns (status, code) on the exception.
 
-**Decision:** Use the HTTP-oriented hierarchy. Each deployable defines its own error codes (there is no shared domain module), with its area fixed: `ING` for the ingester, `ANS` for Answering. Within a deployable, codes 0001-0049 are client errors and 0050+ are server errors.
-
-**HTTP-oriented hierarchy:**
-```java
-public abstract class ClientException extends RuntimeException {
-    private final String errorCode;      // "SCA-ANS-0002"
-    private final HttpStatus httpStatus; // NOT_FOUND
-}
-public abstract class SystemException extends RuntimeException {
-    private final String errorCode;
-    private final HttpStatus httpStatus; // INTERNAL_SERVER_ERROR
-}
-```
+**Decision:** Keep exceptions free of codes and statuses, and map them in one place. Each deployable defines its own error codes in its own `ErrorCodes` class (there is no shared domain module), with its area fixed: `ING` for the ingester, `ANS` for Answering. Within a deployable, codes 0001-0049 are client errors and 0050+ are server errors, with numbers 1–9999.
 
 **Error code convention:** `SCA-{AREA}-{NNNN}`, where `{AREA}` is `ING` or `ANS` (decided by the owner, 2026-11-28).
 
 **Consequences:**
 - Error codes are stable and searchable in logs and API responses
-- One hierarchy; the area keeps the two deployables' number ranges independent, so no cross-service coordination is needed
+- The domain stays free of Spring's web types, and the mapping from exception to status and code is in one class
+- The area keeps the two deployables' number ranges independent, so no cross-service coordination is needed
 
 ---
 
@@ -311,28 +300,18 @@ public abstract class SystemException extends RuntimeException {
 
 **Decision:** Define a standard `ApiError` record and use it for every error response.
 
-**Standard ApiError:**
+**Standard ApiError** (in `answering-api`, coding-standards §7.4):
 ```java
 @Builder
-@Jacksonized
-public record ApiError(
-    @NotNull String code,
-    @NotNull String status,
-    @NotNull String message,
-    Detail details
-) {
+public record ApiError(String code, String status, String message, Detail details) {
     @Builder
-    @Jacksonized
-    public record Detail(
-        String documentLink,
-        @Singular Map<String, List<String>> errors
-    ) {}
+    public record Detail(String documentLink, Map<String, List<String>> errors) {}
 }
 ```
 
 **Consequences:**
-- Every `@RestControllerAdvice` maps exceptions to `ApiError`
-- `@Jacksonized` ensures correct JSON serialization/deserialization
+- Answering's one `GlobalExceptionHandler` maps every exception to `ApiError` (coding-standards §3.2). The ingester serves no API and has no handler (ADR 0019).
+- The record lives in the public contract module, which stays free of Spring Boot and Jackson. Jackson serializes records through their canonical constructor, so the earlier `@Jacksonized` and `@NotNull` annotations were dropped (#4).
 
 ---
 

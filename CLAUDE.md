@@ -32,7 +32,7 @@ The backend is **two deployables** in one Gradle build ([0019](docs/adr/0019-two
 Inside each deployable the architecture is hexagonal and dependencies point `application → domain ← infrastructure`. ArchUnit tests enforce this.
 
 - `domain/` holds records, ports, handlers and exceptions. Its only Spring imports are `stereotype`, `transaction` and `data.domain`.
-- `application/` holds REST controllers (`@RestController` + `@Validated`), security and config.
+- `application/` holds REST controllers (`@RestController`, never a class-level `@Validated`), security and config.
 - `infrastructure/` holds JPA entities, repository adapters, `RestClient` source adapters and the model adapter. Adapters are package-private and reached only through their port.
 
 ## House rules
@@ -41,7 +41,8 @@ Inside each deployable the architecture is hexagonal and dependencies point `app
 - **Domain models:** records with `@Builder(toBuilder = true)`. A transition returns a new instance. Answer records never change once written ([0009](docs/adr/0009-answer-records-are-immutable.md)).
 - **Files:** one public type per file. Enums and records go in `domain/model/`.
 - **Transactions:** put `@Transactional` directly on handlers.
-- **Exceptions:** domain exceptions are plain `RuntimeException`s with a contextual message. `GlobalExceptionHandler` maps them to `ApiError(code, status, message, details)`.
+- **Exceptions:** domain exceptions are plain `RuntimeException`s with a contextual message and no error code. In Answering, `GlobalExceptionHandler` maps each type to one status and one code in `ApiError(code, status, message, details)`, and anything unmapped is a sanitized 500. The ingester serves no API and has no handler (ADR 0019).
+- **Validation:** Spring MVC's built-in validation. Put `@Valid` on request bodies, with the constraints on the request type in the `-api` module, and constraint annotations directly on path, query and header parameters. Never put `@Validated` on a controller class: it moves validation into an AOP proxy whose `ConstraintViolationException` bypasses the error format. `MethodArgumentNotValidException` and `HandlerMethodValidationException` both map to 400 `SCA-ANS-0001` with field details. Business rules are checked in the domain, not with Bean Validation (coding-standards §3.1).
 - **Tenancy:** the regulation Library is shared and carries no tenant column. Questions, Answer records and Profiles carry `tenant_id` ([0010](docs/adr/0010-shared-library-tenant-scoped-user-data.md)).
 - **JPA:** `@Enumerated(EnumType.STRING)`, native Postgres `uuid` columns with Hibernate's default mapping (no `@JdbcTypeCode(VARCHAR)`), and `@ToString(onlyExplicitlyIncluded = true)` listing only the primary key.
 - **MapStruct method names:** `mapToEntity`/`mapToDomain` for entities and `toApi`/`toDomain` for API models.
@@ -61,7 +62,7 @@ Inside each deployable the architecture is hexagonal and dependencies point `app
 ## Naming decisions
 
 - **Root package:** `dev.stablecoin.agent`. Each deployable has its own: `dev.stablecoin.agent.ingester` and `dev.stablecoin.agent.answering`.
-- **Error codes:** `SCA-{AREA}-{NNNN}`, where the area is the deployable that raises the error: `ING` or `ANS` (for example `SCA-ANS-0002`). Each deployable has its own `ErrorCodes` class.
+- **Error codes:** `SCA-{AREA}-{NNNN}`, where the area is the deployable that raises the error: `ING` or `ANS` (for example `SCA-ANS-0002`). Numbers run from 1 to 9999. Each deployable has its own `ErrorCodes` class: Answering's in `application/controller/`, the ingester's in `domain/exceptions/`.
 
 ## Git
 

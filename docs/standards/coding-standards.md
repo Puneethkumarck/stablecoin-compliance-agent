@@ -55,7 +55,7 @@ application → domain ← infrastructure
 | Layer | On Records/Models | On Services/Handlers/Adapters |
 |-------|-------------------|-------------------------------|
 | **Domain** | `@Builder(toBuilder = true)` on records; `@Getter` on enums with fields | `@Component`, `@Service`, `@RequiredArgsConstructor`, `@Slf4j`, `@Transactional` |
-| **Application** | `@Builder` on DTOs, Jakarta Validation annotations | `@RestController`, `@RestControllerAdvice`, `@Validated`, `@RequiredArgsConstructor`, `@Slf4j` |
+| **Application** | `@Builder` on DTOs, Jakarta Validation annotations | `@RestController`, `@RestControllerAdvice`, `@RequiredArgsConstructor`, `@Slf4j` (never a class-level `@Validated`, §3.1) |
 | **Infrastructure** | N/A | `@Repository`, `@Component`, `@Entity`, `@Table`, `@Column`, `@RequiredArgsConstructor` (adapters implementing domain ports are package-private) |
 
 **Critical rule:** No JPA annotations (`@Entity`, `@Table`, `@Column`) ever appear in the domain layer.
@@ -258,7 +258,7 @@ public class QuestionStateTransitionException extends RuntimeException {
 
 #### Error Code Convention
 
-Use structured error codes: `SCA-{AREA}-{NNNN}` (4-digit, zero-padded). The prefix is `SCA`. The area is the deployable that raises the error: `ING` (ingester) or `ANS` (Answering). Each deployable has its own `ErrorCodes` class with its area fixed, e.g. `SCA-ANS-0002`.
+Use structured error codes: `SCA-{AREA}-{NNNN}` (4-digit, zero-padded, numbers 1–9999). The prefix is `SCA`. The area is the deployable that raises the error: `ING` (ingester) or `ANS` (Answering). Each deployable has its own `ErrorCodes` class with its area fixed, e.g. `SCA-ANS-0002`. Answering's sits in `application/controller/` beside `GlobalExceptionHandler`. The ingester serves no API and has no handler (ADR 0019), so its `ErrorCodes` sits in `domain/exceptions/` and its codes name failures in logs and events. Its domain exceptions still carry no code.
 
 ```java
 @NoArgsConstructor(access = PRIVATE)
@@ -275,8 +275,8 @@ public final class ErrorCodes {
     public static final String EXTERNAL_SERVICE_ERROR = code(51);
 
     static String code(int number) {
-        if (number > 9999) {
-            throw new IllegalArgumentException("Cannot create error code with more than 4 digits");
+        if (number < 1 || number > 9999) {
+            throw new IllegalArgumentException("Error code number must be between 1 and 9999: " + number);
         }
         return "SCA-ANS-%04d".formatted(number); // SCA-ING-%04d in the ingester
     }
@@ -322,80 +322,140 @@ public class QuestionController {
 ```
 
 **Rules:**
-- Use `@Valid` for request validation. Validation rules live on the API model in the `-api` module.
+- Validate with Spring MVC's built-in validation: `@Valid` on request bodies, with the constraints on the API model in the `-api` module, and constraint annotations directly on path, query and header parameters (`@PathVariable @UuidValidation String versionId`).
+- Never put `@Validated` on a controller class. It moves validation into an AOP proxy, which throws `ConstraintViolationException` and bypasses the `ApiError` mapping in §3.2. `@Validated(Group.class)` on a single body parameter is fine for validation groups.
+- Validation checks the shape of a request. Business rules are checked in the domain and fail with a domain exception.
 - Use role-based access control annotations (`@RolesAllowed`).
 - Use `@AuthenticationPrincipal` for the authenticated user, not servlet-level access.
 - Custom argument resolvers for cross-cutting concerns (e.g., `@ExtractedRequestMetadata`).
 
 ### 3.2 Global Exception Handler
 
+Only Answering has one: the ingester serves no API ([ADR 0019](../adr/0019-two-deployables-ingester-and-answering.md)). It extends `ResponseEntityExceptionHandler`, so every exception Spring MVC raises keeps its usual status, and turns every error into an `ApiError` (§7.4).
+
 ```java
-@RestControllerAdvice
-@RequiredArgsConstructor
 @Slf4j
-public class GlobalExceptionHandler {
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ResponseStatus(BAD_REQUEST)
-    @ExceptionHandler(BindException.class)
-    public ApiError handleBindException(BindException ex) {
-        var errors = ex.getBindingResult().getFieldErrors().stream()
-            .collect(Collectors.groupingBy(
-                FieldError::getField,
-                Collectors.mapping(ObjectError::getDefaultMessage, Collectors.toList())));
-        return toErrorWithDetail("Invalid request content", BAD_REQUEST_CODE, BAD_REQUEST, errors);
+    private static final String INVALID_REQUEST_CONTENT = "Invalid request content";
+
+    // @Valid on a request body, when no other parameter of the method has a constraint.
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return validationError(fieldErrors(ex.getBindingResult(), new LinkedHashMap<>()), headers);
     }
 
-    @ResponseStatus(BAD_REQUEST)
-    @ExceptionHandler(ConstraintViolationException.class)
-    public ApiError handleConstraintViolation(ConstraintViolationException ex) { ... }
-
-    @ResponseStatus(BAD_REQUEST)
-    @ExceptionHandler({QuestionStateTransitionException.class, UnsupportedJurisdictionException.class})
-    public ApiError handleBusinessExceptions(Exception ex) {
-        return toError(ex, BAD_REQUEST_CODE, BAD_REQUEST);
+    // Built-in method validation: a constraint on any parameter (or on the return value).
+    // Errors of a @Valid body in the same method arrive here too, not in handleMethodArgumentNotValid.
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        if (ex.isForReturnValue()) {
+            return handleExceptionInternal(ex, null, headers, INTERNAL_SERVER_ERROR, request); // our bug: 500, logged
+        }
+        var errors = new LinkedHashMap<String, List<String>>();
+        for (var result : ex.getParameterValidationResults()) {
+            if (result instanceof ParameterErrors bodyErrors) {
+                fieldErrors(bodyErrors, errors); // a @Valid object: keyed by field path
+            } else {
+                result.getResolvableErrors().forEach(error -> errors
+                        .computeIfAbsent(requestName(result.getMethodParameter()), key -> new ArrayList<>())
+                        .add(error.getDefaultMessage())); // a path, query or header value: keyed by its request name
+            }
+        }
+        // No cross-parameter constraints are used yet; map getCrossParameterValidationResults() with the first one.
+        return validationError(errors, headers);
     }
 
-    @ResponseStatus(NOT_FOUND)
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ApiError handleNotFound(Exception ex) {
-        return toError(ex, NOT_FOUND_CODE, NOT_FOUND);
+    // Every other exception Spring MVC raises (404, 405, 415, unreadable body, missing path variable...):
+    // keep its status, answer with the reason phrase only.
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+        if (request instanceof ServletWebRequest servletRequest
+                && servletRequest.getResponse() != null
+                && servletRequest.getResponse().isCommitted()) {
+            return null; // same as the base class: nothing can be written any more
+        }
+        var status = Optional.ofNullable(HttpStatus.resolve(statusCode.value())).orElse(INTERNAL_SERVER_ERROR);
+        if (status.is5xxServerError()) {
+            request.setAttribute(WebUtils.ERROR_EXCEPTION_ATTRIBUTE, ex, WebRequest.SCOPE_REQUEST); // as the base class does
+            log.error("Request failed: ", ex);
+        }
+        var code = status.is5xxServerError() ? INTERNAL_ERROR_CODE : status == NOT_FOUND ? NOT_FOUND_CODE : BAD_REQUEST_CODE;
+        return ResponseEntity.status(status).headers(headers).body(toError(status.getReasonPhrase(), code, status, null));
     }
 
-    @ResponseStatus(FORBIDDEN)
-    @ExceptionHandler(AccessDeniedException.class)
-    public ApiError handleForbidden(Exception ex) {
-        return toError(ex, FORBIDDEN_CODE, FORBIDDEN);
+    // Domain exceptions: one @ExceptionHandler per exception type, each with one status and one code.
+    // Added by the epic that introduces the exception, for example:
+    //
+    // @ExceptionHandler(QuestionNotFoundException.class)
+    // ResponseEntity<Object> handleNotFound(QuestionNotFoundException ex) {
+    //     return ResponseEntity.status(NOT_FOUND).body(toError(ex.getMessage(), NOT_FOUND_CODE, NOT_FOUND, null));
+    // }
+
+    // Security (E5): map AccessDeniedException to 403 and AuthenticationException to 401 here before any endpoint
+    // relies on method security (@RolesAllowed). Until then the catch-all below would answer them with 500.
+
+    // Anything unmapped, including a domain exception with no mapping yet: a sanitized 500.
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<Object> handleUnmapped(Exception ex) {
+        log.error("Unmapped exception: ", ex);
+        return ResponseEntity.status(INTERNAL_SERVER_ERROR)
+                .body(toError(INTERNAL_SERVER_ERROR.getReasonPhrase(), INTERNAL_ERROR_CODE, INTERNAL_SERVER_ERROR, null));
     }
 
-    @ResponseStatus(CONFLICT)
-    @ExceptionHandler(IdempotencyException.class)
-    public ApiError handleConflict(Exception ex) {
-        return toError(ex, CONFLICT_CODE, CONFLICT);
+    private ResponseEntity<Object> validationError(Map<String, List<String>> errors, HttpHeaders headers) {
+        return ResponseEntity.status(BAD_REQUEST)
+                .headers(headers)
+                .body(toError(INVALID_REQUEST_CONTENT, BAD_REQUEST_CODE, BAD_REQUEST, errors));
     }
 
-    @ResponseStatus(INTERNAL_SERVER_ERROR)
-    @ExceptionHandler(ExternalServiceException.class)
-    public ApiError handleExternalService(Exception ex) {
-        log.error("External service error: ", ex);
-        return toError(INTERNAL_SERVER_ERROR.getReasonPhrase(), INTERNAL_ERROR_CODE, INTERNAL_SERVER_ERROR);
+    private static Map<String, List<String>> fieldErrors(Errors source, Map<String, List<String>> errors) {
+        source.getFieldErrors().forEach(error -> errors
+                .computeIfAbsent(error.getField(), key -> new ArrayList<>())
+                .add(error.getDefaultMessage()));
+        source.getGlobalErrors().forEach(error -> errors
+                .computeIfAbsent(error.getObjectName(), key -> new ArrayList<>())
+                .add(error.getDefaultMessage()));
+        return errors;
     }
 
-    private ApiError toError(Exception ex, String code, HttpStatus status) {
-        return toError(ofNullable(ex.getMessage()).orElse(status.getReasonPhrase()), code, status);
+    // The name the client used: the @PathVariable, @RequestParam or @RequestHeader name (MergedAnnotation resolves
+    // the value/name alias), else the Java parameter name, which -parameters provides.
+    private static String requestName(MethodParameter parameter) {
+        var annotations = MergedAnnotations.from(parameter.getParameterAnnotations());
+        return Stream.of(PathVariable.class, RequestParam.class, RequestHeader.class)
+                .map(annotations::get)
+                .filter(MergedAnnotation::isPresent)
+                .map(annotation -> annotation.getString("name"))
+                .filter(name -> !name.isEmpty())
+                .findFirst()
+                .orElse(parameter.getParameterName());
     }
 
-    private ApiError toError(String message, String code, HttpStatus status) {
-        var finalMessage = status.is5xxServerError() ? status.getReasonPhrase() : message;
+    private static ApiError toError(String message, String code, HttpStatus status, Map<String, List<String>> errors) {
         return ApiError.builder()
-            .code(code)
-            .status(status.getReasonPhrase())
-            .message(finalMessage)
-            .build();
+                .code(code)
+                .status(status.getReasonPhrase())
+                .message(status.is5xxServerError() ? status.getReasonPhrase() : message)
+                .details(errors == null || errors.isEmpty() ? null : ApiError.Detail.builder().errors(errors).build())
+                .build();
     }
 }
 ```
 
-**Pattern:** Map each domain exception to exactly one HTTP status and error code here; exceptions themselves carry no code. Never expose 5XX error details to clients — log them and return the generic status phrase.
+**Rules:**
+- Spring MVC's own exceptions (unknown path, wrong method or media type, unreadable body, mistyped or missing parameter, missing path variable, unwritable response) keep the base class's status. Their message is the reason phrase only, because their own messages carry parser and framework detail. The code is `SCA-ANS-0002` for 404, `SCA-ANS-0001` for any other 4XX and `SCA-ANS-0050` for any 5XX.
+- Both validation exceptions map to 400 `SCA-ANS-0001` with the message `Invalid request content` and `details.errors` keyed by field path (bodies) or request name (path, query and header values). A failed return-value constraint is our bug: 500 `SCA-ANS-0050`.
+- Map each domain exception type to exactly one status and one code, in its own `@ExceptionHandler`; exceptions themselves carry neither (§2.6).
+- Anything unmapped is 500 `SCA-ANS-0050`. Log every 5XX with its exception, and never expose its message.
+- Keep the base class's committed-response check, and its error-exception request attribute for 5XX, in `handleExceptionInternal`.
+- `AccessDeniedException` and `AuthenticationException` get their own mappings (403 `SCA-ANS-0003`, 401) in E5, before any endpoint relies on method security. Until then they would reach the catch-all.
+
+---
 
 ### 3.3 Message Listeners
 
@@ -752,6 +812,7 @@ Each file declares exactly one public top-level type (class, record, interface o
 ### 7.1 Request Validation
 
 - Use Jakarta Bean Validation on API models in the `-api` module (`@NotNull`, `@NotBlank`, `@Valid`, `@Pattern`)
+- Spring MVC validates controller methods itself (§3.1): `@Valid` on a body, constraints directly on path, query and header parameters, and no class-level `@Validated`
 - Custom validators implement `ConstraintValidator`
 - Centralize error message constants in `ErrorMessages` class
 
@@ -763,6 +824,16 @@ public record CreateQuestionRequest(
     @Valid @NotNull AssumptionsRequest assumptions
 ) {}
 ```
+
+Which exception a failure raises, and how §3.2 maps it:
+
+| The controller method has | A failure raises | Response |
+|---|---|---|
+| only `@Valid` on a body | `MethodArgumentNotValidException` | 400 `SCA-ANS-0001`, details keyed by field path |
+| a constraint on any parameter, including `@NotNull` next to `@Valid` on a body | `HandlerMethodValidationException`, which also carries the body's errors | 400 `SCA-ANS-0001`, details keyed by field path or request name |
+| a failed constraint on its return value | `HandlerMethodValidationException` (`isForReturnValue()`) | 500 `SCA-ANS-0050` |
+
+Unnamed `@PathVariable`/`@RequestParam` parameters, and the parameter names in validation details, rely on the `-parameters` compiler flag, which the Spring Boot Gradle plugin sets on every `JavaCompile` task of the deployables.
 
 ### 7.2 Money Representation
 
@@ -823,7 +894,7 @@ Events and commands are immutable records using domain-level types (not primitiv
 Before submitting code, verify:
 
 - [ ] Domain models have zero Spring imports (Lombok only)
-- [ ] Domain services/handlers use only `@Component`/`@Service`/`@Transactional` from Spring
+- [ ] Domain services/handlers use only `@Component`/`@Service`/`@Transactional` from Spring, plus `org.springframework.data.domain` types (`Pageable`, `Sort`) on query ports
 - [ ] Domain layer does not import from `application` or `infrastructure`
 - [ ] All mapping uses MapStruct, not manual field copying
 - [ ] Repository interfaces are in `domain`, implementations in `infrastructure/db`
@@ -839,6 +910,7 @@ Before submitting code, verify:
 - [ ] JPA entities are separate from domain models
 - [ ] Repository adapters map Entity ↔ Domain in both directions
 - [ ] Controllers are thin: validate, map, delegate, respond
+- [ ] Validation is Spring MVC's built-in validation: `@Valid` on bodies, constraints on parameters, no class-level `@Validated` on controllers
 - [ ] Error codes (assigned in `GlobalExceptionHandler`) follow `SCA-{AREA}-{NNNN}` format
 - [ ] 5XX responses never expose internal error details
 - [ ] Tests follow [testing-standards.md](testing-standards.md)

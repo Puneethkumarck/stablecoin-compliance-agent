@@ -49,7 +49,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 - Docker Compose with PostgreSQL + pgvector (one database per deployable), Kafka and the self-hosted embedding server
 - Flyway, Spotless, ArchUnit rules for the hexagonal layout, and the four test source sets (`test`, `integration-test`, `business-test`, `evaluation-test`), with `evaluationTest` wired into CI as a merge gate even while it is empty
 - the namastack outbox → Kafka → `event_inbox` path with `X-Event-Id` deduplication and a dead-letter topic, proved with one real event record from `ingester-api` (system design §3.1)
-- `ErrorCodes` and `GlobalExceptionHandler` in each deployable, and the React/TypeScript app shell
+- `ErrorCodes` in each deployable and `GlobalExceptionHandler` in Answering only, because the ingester serves no API (ADR 0019, #4), and the React/TypeScript app shell
 
 **Blocked by:** none.
 
