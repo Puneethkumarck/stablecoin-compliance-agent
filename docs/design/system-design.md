@@ -98,11 +98,15 @@ If Kafka or the ingester is down, Answering keeps answering from what it has loa
 One repository with one Gradle build:
 
 ```
-ingester/         Spring Boot app (Ingester deployable)
-ingester-api/     java-library: event records with their topics, Version bundle and manifest formats
-answering/        Spring Boot app (Answering deployable), depends on ingester-api
-answering-api/    java-library: public API contract used by the web app
+ingester/
+  ingester-app/     Spring Boot app (Ingester deployable)
+  ingester-api/     java-library: event records with their topics, Version bundle and manifest formats
+answering/
+  answering-app/    Spring Boot app (Answering deployable), depends on ingester-api
+  answering-api/    java-library: public API contract used by the web app
 ```
+
+Each deployable has its own folder holding its app module and its `-api` contract module. The only dependency that crosses folders is `answering-app` → `ingester-api`.
 
 - There is **no shared domain module**. Each deployable has its own domain model. Answering maps bundle contents into its own domain records (`toDomain`).
 - `ingester-api` defines what both sides must agree on: the events, the bundle and manifest formats, and the value types inside them (Provision path, Jurisdiction key, Authority label).

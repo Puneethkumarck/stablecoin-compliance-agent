@@ -2,19 +2,30 @@
 
 ## Purpose
 
-Defines the backend's four modules, which of them are runnable deployables and under which root packages, and the dependency rules between modules that keep the ingester and Answering separate (ADR 0019).
+Defines the backend's two deployables and their four modules, which modules are runnable and under which root packages, and the dependency rules between modules that keep the ingester and Answering separate (ADR 0019).
 
 ## ADDED Requirements
 
-### Requirement: One build holds the four modules
-The backend SHALL be one Gradle build with exactly four modules: `ingester`, `ingester-api`, `answering` and `answering-api`. A single build command SHALL compile and verify all of them.
+### Requirement: One build holds two deployables of two modules each
+The backend SHALL be one Gradle build. Each deployable SHALL be its own folder, `ingester` and `answering`, holding an app module and an `-api` contract module: `ingester-app`, `ingester-api`, `answering-app` and `answering-api`. A single build command SHALL compile and verify all of them.
 
 #### Scenario: Building the whole backend
 - **WHEN** a developer runs `./gradlew build` on a clean checkout
 - **THEN** all four modules are compiled and verified, and the build succeeds
 
+#### Scenario: Module folder missing
+- **WHEN** a module's folder has been moved or renamed so the build no longer finds it
+- **THEN** the build fails before running any task and names the missing module, rather than building an empty module
+
+### Requirement: The -api modules keep distinct names
+Each `-api` module SHALL carry its deployable's name (`ingester-api`, `answering-api`), so no two modules share a name.
+
+#### Scenario: Answering depends on both contracts
+- **WHEN** Answering's app module depends on both `-api` modules
+- **THEN** both resolve as separate modules and the build succeeds
+
 ### Requirement: Both deployables start
-`ingester` and `answering` SHALL each be a runnable application that starts successfully, with an application context that loads in a test.
+The ingester's and Answering's app modules SHALL each be a runnable application that starts successfully, with an application context that loads in a test.
 
 #### Scenario: Ingester starts
 - **WHEN** the ingester application is started in a test
@@ -36,14 +47,18 @@ The ingester's code SHALL live under the root package `dev.stablecoin.agent.inge
 - **THEN** its application entry point is in `dev.stablecoin.agent.answering` and no class lies outside that package
 
 ### Requirement: The ingester never depends on Answering
-The build SHALL fail when `ingester` declares a dependency, in any configuration, on `answering` or `answering-api`.
+The build SHALL fail when any module of the ingester declares a dependency, in any configuration, on any module of Answering.
 
-#### Scenario: Forbidden dependency on answering-api
-- **WHEN** a dependency from `ingester` on `answering-api` is added
+#### Scenario: Ingester app depends on answering-api
+- **WHEN** a dependency from `ingester-app` on `answering-api` is added
 - **THEN** the build fails and the error names the forbidden dependency
 
-#### Scenario: Forbidden dependency on answering
-- **WHEN** a dependency from `ingester` on `answering` is added
+#### Scenario: Ingester app depends on answering-app
+- **WHEN** a dependency from `ingester-app` on `answering-app` is added
+- **THEN** the build fails and the error names the forbidden dependency
+
+#### Scenario: Ingester contract depends on answering-app
+- **WHEN** a dependency from `ingester-api` on `answering-app` is added
 - **THEN** the build fails and the error names the forbidden dependency
 
 ### Requirement: API modules stay free of Spring Boot
@@ -61,8 +76,8 @@ The build SHALL fail when `ingester-api` depends on `answering-api`, or `answeri
 - **THEN** the build fails and the error names the forbidden dependency
 
 ### Requirement: Permitted module dependencies
-`answering` SHALL be allowed to depend on `ingester-api` and `answering-api`, and `ingester` on `ingester-api`. The module rules SHALL NOT fail the build for these.
+`answering-app` SHALL be allowed to depend on `ingester-api` and `answering-api`, and `ingester-app` on `ingester-api`. The module rules SHALL NOT fail the build for these. `answering-app` → `ingester-api` is the only dependency that crosses the two deployable folders.
 
 #### Scenario: Current module graph passes
-- **WHEN** the build runs with `answering` depending on both `-api` modules and `ingester` depending on `ingester-api`
+- **WHEN** the build runs with `answering-app` depending on both `-api` modules and `ingester-app` depending on `ingester-api`
 - **THEN** the module rules report no violation

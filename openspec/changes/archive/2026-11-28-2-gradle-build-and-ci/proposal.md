@@ -8,7 +8,7 @@ The project has a complete plan and no code. Every later ticket in E1, and every
 
 ## What Changes
 
-- **One Gradle build** (Kotlin DSL, version catalog, a pinned Gradle wrapper) containing `ingester`, `ingester-api`, `answering` and `answering-api`. The build compiles with a Java 25 toolchain that is provisioned automatically when the local JDK is a different version.
+- **One Gradle build** (Kotlin DSL, version catalog, a pinned Gradle wrapper) with one folder per deployable: `ingester/` holding `ingester-app` and `ingester-api`, and `answering/` holding `answering-app` and `answering-api` (layout decided in review, design D1a). The build compiles with a Java 25 toolchain that is provisioned automatically when the local JDK is a different version.
 - **Two deployables that start.** `ingester` and `answering` are Spring Boot applications with empty application classes in the root packages `dev.stablecoin.agent.ingester` and `dev.stablecoin.agent.answering`. They carry only the dependencies an empty application needs to start (see design D3). `answering` depends on `ingester-api` and `answering-api`. `ingester` depends only on `ingester-api`.
 - **Module rules enforced by the build.** The build fails when `ingester` depends on `answering` or `answering-api`, when an `-api` module depends on a Spring Boot module, or when the two `-api` modules depend on each other.
 - **Quality gates in `check`.** Spotless with palantir-java-format, and JaCoCo verification at 80% line and 70% branch coverage, both fail `check` when violated.

@@ -26,7 +26,7 @@ The backend is **two deployables** in one Gradle build ([0019](docs/adr/0019-two
 
 - `ingester` fetches official texts into the Archive, parses them, and publishes an event for each parsed Version. It serves no API and holds no review or tenant data.
 - `answering` consumes those events, holds and serves the Library, owns review state, and is the only service with an API: login, Questions, Answers, Answer records and Profiles.
-- `ingester-api` holds the event records and the Version bundle and manifest formats. `answering-api` holds the public API contract. There is no shared domain module.
+- Each deployable is a folder with two modules: `ingester/ingester-app` and `ingester/ingester-api`, `answering/answering-app` and `answering/answering-api`. `ingester-api` holds the event records and the Version bundle and manifest formats. `answering-api` holds the public API contract. There is no shared domain module.
 - **Events** go through the namastack transactional outbox to Kafka ([0022](docs/adr/0022-events-over-kafka-with-version-bundles.md)). Follow `docs/design/system-design.md` §3 and the pattern in `docs/reference/arcpay-events-outbox-kb.md`. The publisher must run inside the caller's transaction, and consumers skip duplicates by `X-Event-Id`.
 
 Inside each deployable the architecture is hexagonal and dependencies point `application → domain ← infrastructure`. ArchUnit tests enforce this.
