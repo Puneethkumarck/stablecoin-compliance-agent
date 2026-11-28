@@ -43,21 +43,21 @@ Test tiers used below:
 
 ## 3. Java conventions: toolchain, Spotless, JaCoCo
 
-- [ ] 3.1 Write the functional-tests first:
+- [x] 3.1 Write the functional-tests first:
   - `shouldCompileWithJava25`: the fixture build's compiled class has major version 69
   - `shouldFailCheckOnUnformattedJava`: names the file
   - `shouldPassCheckAfterSpotlessApply`
 
   Verify that they fail before 3.2.
-- [ ] 3.2 Implement `sca.java-conventions`: the Java 25 toolchain (D7), and Spotless with palantir-java-format, `removeUnusedImports` and `formatAnnotations` on `src/*/java/**/*.java` (D6). If a test fails on javac module access, apply the fix in design R8. Verify that the 3.1 functional-tests pass.
-- [ ] 3.3 Write the functional-tests first:
+- [x] 3.2 Implement `sca.java-conventions`: the Java 25 toolchain (D7), and Spotless with palantir-java-format, `removeUnusedImports` and `formatAnnotations` on `src/*/java/**/*.java` (D6). If a test fails on javac module access, apply the fix in design R8. Verify that the 3.1 functional-tests pass.
+- [x] 3.3 Write the functional-tests first:
   - `shouldFailCheckWhenLineCoverageBelow80`
   - `shouldFailCheckWhenBranchCoverageBelow70`: full line coverage, one branch untested
   - `shouldPassCheckWhenCoverageMeetsThresholds`
   - `shouldPassCheckForModuleWithNoMeasurableClasses`: only an `*Application` class, and an `-api` module with no classes
 
   Verify that the threshold tests fail before 3.4.
-- [ ] 3.4 Add JaCoCo to `sca.java-conventions`. Pin the tool version from the catalog, verify per module at the `BUNDLE` level with line 0.80 and branch 0.70, exclude `**/*Application.class` and `**/*MapperImpl.class`, and wire it into `check` with an HTML and XML report (D5). If the empty-module test fails, add the `onlyIf` fallback from design R3. Verify that the 3.3 functional-tests pass.
+- [x] 3.4 Add JaCoCo to `sca.java-conventions`. Pin the tool version from the catalog, verify per module at the `BUNDLE` level with line 0.80 and branch 0.70, exclude `**/*Application.class` and `**/*MapperImpl.class`, and wire it into `check` with an HTML and XML report (D5). If the empty-module test fails, add the `onlyIf` fallback from design R3. Verify that the 3.3 functional-tests pass.
 
 ## 4. Test tiers
 

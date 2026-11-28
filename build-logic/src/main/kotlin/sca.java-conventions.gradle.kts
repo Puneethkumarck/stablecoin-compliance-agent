@@ -1,1 +1,89 @@
-// Filled in by the tasks of change 2-gradle-build-and-ci.
+// Applied to every Java module: one Java version, enforced formatting and coverage (design D5 to D7).
+import dev.stablecoin.agent.buildlogic.catalogLibrary
+import dev.stablecoin.agent.buildlogic.catalogVersion
+
+plugins {
+    java
+    jacoco
+    id("com.diffplug.spotless")
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+spotless {
+    java {
+        target("src/*/java/**/*.java")
+        palantirJavaFormat(catalogVersion("palantir-java-format"))
+        removeUnusedImports()
+        formatAnnotations()
+    }
+}
+
+// Every module tests with JUnit Jupiter, at the version the Spring Boot BOM manages.
+dependencies {
+    testImplementation(platform(catalogLibrary("spring-boot-dependencies")))
+    testImplementation("org.assertj:assertj-core")
+}
+
+testing {
+    suites {
+        named<JvmTestSuite>("test") {
+            useJUnitJupiter()
+        }
+    }
+}
+
+// Coverage counts every test task except the evaluation suite, and leaves out code that needs no test.
+val coverageExcludes = listOf("**/*Application.class", "**/*MapperImpl.class")
+val coveredTestTasks = tasks.withType<Test>().matching { it.name != "evaluationTest" }
+// Each test task writes build/jacoco/<task>.exec; the evaluation suite's file is left out.
+val coverageData =
+    layout.buildDirectory.dir("jacoco").map { dir ->
+        dir.asFileTree.matching {
+            include("*.exec")
+            exclude("evaluationTest.exec")
+        }
+    }
+
+jacoco {
+    toolVersion = catalogVersion("jacoco")
+}
+
+tasks.jacocoTestReport {
+    executionData.setFrom(coverageData)
+    mustRunAfter(coveredTestTasks)
+    classDirectories.setFrom(sourceSets.main.map { it.output.classesDirs.asFileTree.matching { exclude(coverageExcludes) } })
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+tasks.jacocoTestCoverageVerification {
+    executionData.setFrom(coverageData)
+    mustRunAfter(coveredTestTasks)
+    classDirectories.setFrom(sourceSets.main.map { it.output.classesDirs.asFileTree.matching { exclude(coverageExcludes) } })
+    violationRules {
+        rule {
+            element = "BUNDLE"
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.80".toBigDecimal()
+            }
+            limit {
+                counter = "BRANCH"
+                value = "COVEREDRATIO"
+                minimum = "0.70".toBigDecimal()
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(tasks.jacocoTestCoverageVerification, tasks.jacocoTestReport)
+}
