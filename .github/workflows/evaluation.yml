@@ -1,0 +1,36 @@
+name: Evaluation
+
+# Runs only on pull requests, as a separate workflow, so pushes never report a skipped
+# evaluationTest check (a skipped job would satisfy the required check).
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evaluation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The job name "evaluationTest" is a required status check on main (branch protection).
+  # Renaming it breaks the merge requirement; other workflows must not reuse it.
+  # It needs no secret until E6 adds the first Approved answers to the Test set.
+  evaluationTest:
+    name: evaluationTest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: gradle/actions/wrapper-validation@v6
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Evaluation suite
+        run: ./gradlew evaluationTest

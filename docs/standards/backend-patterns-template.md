@@ -244,7 +244,7 @@ dependencies {
     testImplementation 'org.testcontainers:junit-jupiter'
     testImplementation 'org.testcontainers:postgresql'   // use the pgvector/pgvector image
     testImplementation 'org.wiremock:wiremock-standalone:${wiremockVersion}'
-    testImplementation 'com.tngtech.archunit:archunit-junit5:${archunitVersion}'
+    testImplementation 'com.tngtech.archunit:archunit-junit6:${archunitVersion}'
     testImplementation 'org.springframework.security:spring-security-test'
 
     developmentOnly 'org.springframework.boot:spring-boot-devtools'

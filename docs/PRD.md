@@ -211,27 +211,36 @@ The jurisdiction path follows the nesting (`eu`, `us`, `us/ny`). Each folder is 
 - Shared regulation library, with tenant-scoped user data (questions, answer records, profiles) from day one. Tenant uploads are not a v1 concept.
 - Storage, model, auth and the file archive sit behind interfaces so stage 2 is configuration plus deployment, not a rewrite.
 
-### Versions (checked 2026-11-27)
+### Versions (checked 2026-11-27; confirmed on Maven Central, the Gradle Plugin Portal, npm and Docker Hub on 2026-11-28 for #2)
+
+**Changed** marks a version or note that differs from the 2026-11-27 table.
 
 | Component | Version | Notes |
 |---|---|---|
-| Java | **JDK 25** (current LTS) | JDK 27 is the newest feature release but is non-LTS; stay on LTS |
-| Spring Boot | **4.2.0** (released 2026-11-19) | Use `RestClient`; `RestTemplate` is deprecated in 4.2 |
-| Spring AI | **2.1.0** (released 2026-11-20) | Built for Spring Boot 4.2; uses Anthropic Java SDK 3.x |
-| Anthropic Java SDK | **3.14.x** | Pulled in through Spring AI; pin to whatever Spring AI 2.1 manages |
-| PostgreSQL | **19** (released 2026-11) | Brand new; confirm pgvector supports it, fall back to 18 if not |
-| pgvector | **0.8.7** | Minimum version: fixes an IVFFlat security issue (CVE-2026-103484) |
-| Apache Tika | **4.2.0** | 3.3.x is still supported if 4.x causes problems |
-| Apache PDFBox | **3.0.8** | |
-| Playwright (Java) | **latest 1.65.x** | Later phase only; check the Java binding's version on Maven Central |
-| React | **19.3.x** | |
-| TypeScript | **6.0** | TypeScript 7 (Go compiler) not confirmed released |
+| Java | **JDK 25** (current LTS) | JDK 27 is the newest feature release but is non-LTS; stay on LTS. The build sets a Java 25 toolchain and a Java 25 Gradle daemon |
+| Gradle | **9.9.3** | Pinned through the wrapper. Supports Java 25 to 27 |
+| Spring Boot | **4.2.0** (released 2026-11-19) | Use `RestClient`; `RestTemplate` is deprecated in 4.2. Boot-managed versions in use: JUnit Jupiter 6.1.3, AssertJ 3.27.7, Mockito 5.24.0, Awaitility 4.3.0, Lombok 1.18.48, Testcontainers 2.0.5, Flyway 12.11.0, Spring Kafka 4.2.0, Kafka client 4.4.0 |
+| Spring AI | **2.1.0** (released 2026-11-20) | Built for Spring Boot 4.2. **Checked:** the Anthropic and pgvector starters resolve and start on Boot 4.2.0 against PostgreSQL 19 with pgvector 0.8.7. The chat model and the pgvector store were created, and `vector_store` was initialised. This was a throwaway check, not kept as a dependency (E4 adds Spring AI). Bedrock is checked in Stage 2 |
+| Anthropic Java SDK | **3.8.0** (**changed**) | The version Spring AI 2.1.0 manages (`anthropic-java-core`). 3.14.0 is the latest release, but we pin to what Spring AI manages, as before |
+| PostgreSQL | **19** (19.0) | **Checked:** `pgvector/pgvector:0.8.7-pg19` runs `CREATE EXTENSION vector` (version 0.8.7), HNSW and IVFFlat indexes, and an ordered `<=>` query. No fallback to 18 is needed |
+| pgvector | **0.8.7** | Minimum version: fixes an IVFFlat security issue (CVE-2026-103484). Image `pgvector/pgvector:0.8.7-pg19` |
+| namastack outbox | (left to #5) | #5 confirms Boot 4.2 support, unlimited retries and per-key ordering before pinning |
+| io.spring.dependency-management | **1.1.7** | Gradle plugin |
+| Spotless / palantir-java-format | **8.12.0** / **2.103.0** | Formatting gate in `check` |
+| JaCoCo | **0.8.16** | Coverage gate in `check`; reads Java 27 class files |
+| foojay toolchain resolver | **1.0.0** | Provisions JDK 25 when it isn't installed locally |
+| ArchUnit | **1.5.1** (`archunit-junit6`) | **Changed:** use the JUnit 6 artifact, because Boot 4.2 manages JUnit 6.1.3 and `archunit-junit5` is built on JUnit Platform 1.14 |
+| MapStruct | **1.6.3** | Latest stable; 1.7.0 is still beta |
+| WireMock (standalone) | **3.13.2** | Latest stable; 4.0.0 is still beta. Check against Boot 4.2 when first used |
+| Apache Tika | **4.2.0** | Not checked yet: confirmed by E2, the first epic that parses. 3.3.x is still supported if 4.x causes problems |
+| Apache PDFBox | **3.0.8** | Not checked yet: confirmed by E2 |
+| Playwright (Java) | **latest 1.65.x** | Later phase only; confirmed when that phase starts |
+| React | **19.3.1** | npm. Pinned in `package.json` by #9 |
+| TypeScript | **7.0.2 on npm** (**changed**) | TypeScript 7 (the Go compiler) is now the npm latest. #9 chooses between 6.0 and 7 |
 
-These came from release announcements and web search and some sources disagreed, so **confirm exact versions against Maven Central / npm when setting up the project**, then pin them in the build files.
-
-**To verify before building:**
-- Spring AI 2.1 and Anthropic Java SDK 3.x support for the Anthropic API, Bedrock and pgvector.
-- pgvector 0.8.7 support for PostgreSQL 19.
+**Checks before building (done for #2, 2026-11-28):**
+- pgvector 0.8.7 supports PostgreSQL 19, so the project uses PostgreSQL 19.
+- Spring AI 2.1 resolves and starts with the Anthropic API and pgvector starters on Spring Boot 4.2. The Bedrock check is left to Stage 2.
 
 ## 10. Rollout
 

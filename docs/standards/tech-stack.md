@@ -13,7 +13,7 @@ For project layout see [project-structure.md](project-structure.md). For coding 
 |----------|-----------|---------|-------|
 | Language | Java | 25 (LTS) | Use toolchain specification in Gradle. Stay on LTS (JDK 27 is non-LTS) |
 | Framework | Spring Boot | 4.2.0 | `RestTemplate` is deprecated in 4.2; use `RestClient` |
-| Build System | Gradle | 8.x+ | Kotlin DSL (`build.gradle.kts`) with a version catalog (`gradle/libs.versions.toml`) |
+| Build System | Gradle | 9.9.3 (wrapper) | Kotlin DSL (`build.gradle.kts`) with a version catalog (`gradle/libs.versions.toml`) |
 | JVM | Any LTS-compatible | 25+ | Prefer SDKMAN for version management |
 
 ### Java 25 Features to Use
@@ -55,7 +55,7 @@ java {
 | Category | Technology | Version | Notes |
 |----------|-----------|---------|-------|
 | Model connection | Spring AI | 2.1.0 | Built for Spring Boot 4.2. Model is Claude: Anthropic API in stage 1, the operator's AWS account (Bedrock) in stage 2 |
-| Anthropic SDK | Anthropic Java SDK | 3.14.x | Pulled in through Spring AI; pin to whatever Spring AI 2.1 manages |
+| Anthropic SDK | Anthropic Java SDK | 3.8.0 | Pulled in through Spring AI; the version Spring AI 2.1.0 manages |
 | Vector search | Spring AI pgvector vector store | (Spring AI BOM) | Meaning-based half of hybrid retrieval |
 
 Per [ADR 0007](../adr/0007-own-orchestration-spring-ai-for-plumbing-only.md), Spring AI is used **only** for the model connection and vector search. Retrieval per Jurisdiction, as-of-date and Authority-label filtering, sentence-by-sentence claim checking, Gap handling and Cross-reference following are our own explicit, tested code. Do not use Spring AI's RAG advisors, agent/tool-calling orchestration or any other framework RAG or agent abstraction for these steps. The model sits behind a domain port so switching provider is a configuration change ([ADR 0011](../adr/0011-staged-hosting-and-data-restriction.md)).
@@ -66,7 +66,7 @@ Per [ADR 0007](../adr/0007-own-orchestration-spring-ai-for-plumbing-only.md), Sp
 
 | Category | Technology | Version | Notes |
 |----------|-----------|---------|-------|
-| Primary DB | PostgreSQL | 19 | Brand new; confirm pgvector supports it, fall back to 18 if not |
+| Primary DB | PostgreSQL | 19 | Confirmed with pgvector 0.8.7 (`pgvector/pgvector:0.8.7-pg19`) on 2026-11-28 |
 | Vector search | pgvector | 0.8.7 (minimum) | Fixes an IVFFlat security issue (CVE-2026-103484) |
 | Keyword search | PostgreSQL full-text search | (built in) | Keyword half of hybrid retrieval: exact terms and provision numbers |
 | Migrations | Flyway | (Boot-managed) | Convention: `V{N}__{TICKET}_{description}.sql` |
@@ -126,11 +126,11 @@ Not adopted: no workflow engine (Temporal) in this project.
 
 | Category | Technology | Notes |
 |----------|-----------|-------|
-| Framework | JUnit 5 (Jupiter) | Via `spring-boot-starter-test` |
+| Framework | JUnit Jupiter 6 (6.1.3, Boot-managed) | Via `spring-boot-starter-test` |
 | Assertions | AssertJ | **Exclusive** — no JUnit assertions |
 | Mocking | Mockito (BDD) | `given().willReturn()` — never `when().thenReturn()` |
 | HTTP Mocking | WireMock Standalone | `org.wiremock:wiremock-standalone` |
-| Architecture | ArchUnit | `com.tngtech.archunit:archunit-junit5` |
+| Architecture | ArchUnit | `com.tngtech.archunit:archunit-junit6` (Boot 4.2 manages JUnit 6) |
 | Containers | Testcontainers | PostgreSQL with pgvector (e.g. a `pgvector/pgvector` image matching the production PostgreSQL major) |
 | Async | Awaitility | Via `spring-boot-starter-test` |
 | Test Data | Instancio | `org.instancio:instancio-junit` (optional) |
@@ -176,30 +176,44 @@ dependencies {
 
 ### Gradle Version Catalog (required)
 
+The catalog in `gradle/libs.versions.toml` is the source of truth. At the time of writing it reads:
+
 ```toml
 # gradle/libs.versions.toml
-# Versions below that are not in the PRD table are placeholders: confirm against Maven Central before pinning.
+# Every version is confirmed on Maven Central or the Gradle Plugin Portal (2026-11-28) and recorded in PRD §9.
+# Libraries managed by the Spring Boot BOM (JUnit, AssertJ, Mockito, Lombok, Testcontainers, Flyway, Kafka)
+# take their versions from spring-boot and are not repeated here.
+# The foojay toolchain resolver (1.0.0) is pinned in settings.gradle.kts, because settings plugins cannot read the catalog.
+
 [versions]
 spring-boot = "4.2.0"
+spring-dependency-management = "1.1.7"
 spring-ai = "2.1.0"
-tika = "4.2.0"
-pdfbox = "3.0.8"
+spotless = "8.12.0"
+palantir-java-format = "2.103.0"
+jacoco = "0.8.16"
 mapstruct = "1.6.3"
-lombok = "1.18.36"
-wiremock = "3.10.0"
-archunit = "1.3.0"
+wiremock = "3.13.2"
+archunit = "1.5.1"
 
 [libraries]
+# Gradle plugins, used as dependencies of build-logic
+spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
+spring-dependency-management-plugin = { module = "io.spring.gradle:dependency-management-plugin", version.ref = "spring-dependency-management" }
+spotless-gradle-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
+
+# BOMs
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 spring-ai-bom = { module = "org.springframework.ai:spring-ai-bom", version.ref = "spring-ai" }
-tika-core = { module = "org.apache.tika:tika-core", version.ref = "tika" }
-pdfbox = { module = "org.apache.pdfbox:pdfbox", version.ref = "pdfbox" }
+
+# Libraries
 mapstruct = { module = "org.mapstruct:mapstruct", version.ref = "mapstruct" }
 mapstruct-processor = { module = "org.mapstruct:mapstruct-processor", version.ref = "mapstruct" }
 wiremock = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
-archunit = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+archunit = { module = "com.tngtech.archunit:archunit-junit6", version.ref = "archunit" }
 ```
 
-Before building, verify: Spring AI 2.1 and Anthropic Java SDK 3.x support for the Anthropic API, Bedrock and pgvector; pgvector 0.8.7 support for PostgreSQL 19.
+Tika (4.2.0) and PDFBox (3.0.8) join the catalog when E2 first uses them, after they are confirmed. Lombok, Testcontainers and the other Boot-managed libraries take their versions from the Spring Boot BOM. The PRD §9 checks for pgvector 0.8.7 on PostgreSQL 19 and for the Spring AI 2.1 starters on Boot 4.2 passed on 2026-11-28. Bedrock is checked in Stage 2.
 
 ### SDKMAN for Java Version
 

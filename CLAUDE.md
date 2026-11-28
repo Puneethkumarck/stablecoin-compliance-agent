@@ -73,6 +73,8 @@ Inside each deployable the architecture is hexagonal and dependencies point `app
 
 Fix build failures you come across, including ones your change didn't cause.
 
+**Learnings** from past sessions are in `docs/agents/learning.md`. Read it before starting work. At the end of a session, add a lesson for each mistake or surprise that cost time and could recur, following the rules at the top of that file.
+
 ## Agent skills
 
 ### Issue tracker

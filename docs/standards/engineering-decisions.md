@@ -44,17 +44,24 @@ For implementation patterns see [backend-patterns-template.md](backend-patterns-
 
 **Decision:** Use Gradle (Kotlin DSL) with the `io.spring.dependency-management` plugin and Spring Boot 4.2 plugin.
 
-**Implementation:**
+**Implementation:** the plugins are applied through convention plugins in the `build-logic` included build. Their versions come from the version catalog, and no build file declares a version inline.
 ```kotlin
-plugins {
-    java
-    id("org.springframework.boot") version "4.2.0"
-    id("io.spring.dependency-management") version "1.1.6"
+// build-logic/build.gradle.kts
+dependencies {
+    implementation(libs.spring.boot.gradle.plugin)            // 4.2.0
+    implementation(libs.spring.dependency.management.plugin)  // 1.1.7
 }
+
+// build-logic/src/main/kotlin/sca.java-conventions.gradle.kts
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
     }
+}
+
+// ingester/build.gradle.kts
+plugins {
+    id("sca.spring-boot-deployable")
 }
 ```
 

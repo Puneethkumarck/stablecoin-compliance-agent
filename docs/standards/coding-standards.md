@@ -695,11 +695,16 @@ Names in code (packages, types, methods, fields, tables, API fields) MUST use th
 import static ...;         // Static imports first
 
 import {service.package}...;  // Internal imports
-import com.other...;       // Third-party imports
+import com.other...;       // Third-party imports under com
+import lombok...;          // Other third-party imports (any package not listed here)
 import java...;            // Java standard library
 import jakarta...;         // Jakarta imports
 import org...;             // Framework imports (Spring, JUnit, etc.)
 ```
+
+Spotless enforces this order (`importOrder` in `sca.java-conventions`): static imports, a blank line, then one block in the order above. `./gradlew spotlessApply` fixes it.
+
+**Import every type; never write a fully qualified name in code.** Spotless enforces this: `spotlessCheck` fails on a fully qualified type name or an unused import, and `./gradlew spotlessApply` rewrites the name as an import. The one exception is two types with the same simple name in one file, where the compiler needs one of them qualified.
 
 **Prefer static imports.** Reference static members — constants (`HttpStatus.CREATED`, `MediaType.APPLICATION_JSON`, `RoundingMode.HALF_UP`), enum values (`PolicyVerdict.REJECTED`), and static methods (`Objects.requireNonNull`, `UuidCreator.getTimeOrderedEpoch`) — via `import static` and use the bare name (`CREATED`, `requireNonNull`).
 
