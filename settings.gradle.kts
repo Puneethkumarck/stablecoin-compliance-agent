@@ -16,4 +16,13 @@ dependencyResolutionManagement {
 
 rootProject.name = "stablecoin-agent"
 
-include("ingester", "ingester-api", "answering", "answering-api")
+// Two deployables, each in its own folder with its app module and its -api contract module (ADR 0019).
+val modules = listOf(":ingester:ingester-app", ":ingester:ingester-api", ":answering:answering-app", ":answering:answering-api")
+include(modules)
+
+// Gradle configures a missing module folder as an empty project, which builds green with nothing in it.
+modules.map { project(it) }.forEach { module ->
+    check(module.projectDir.resolve("build.gradle.kts").isFile) {
+        "Module ${module.path} has no build.gradle.kts in ${module.projectDir}. Was its folder moved or renamed?"
+    }
+}

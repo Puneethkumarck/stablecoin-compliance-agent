@@ -7,7 +7,7 @@ For tech stack see [tech-stack.md](tech-stack.md). For coding rules see [coding-
 
 The backend is **two deployables in one repository and one Gradle build**. The **ingester** fetches, archives and parses official texts and publishes events; it serves no API. **Answering** holds and serves the Library and is the only service with an API (login, review, Questions, Answers, Answer records, Profiles). Each has its own database, and the only link between them is the ingester's events on Kafka ([ADR 0022](../adr/0022-events-over-kafka-with-version-bundles.md)). The React/TypeScript frontend lives outside these Gradle modules and talks only to Answering's API.
 
-In the sections below, `{service-name}` stands for one deployable, `ingester` or `answering`. Both follow the same layout.
+In the sections below, `{service-name}` stands for one deployable, `ingester` or `answering`. Both follow the same layout. Each deployable is a folder holding two modules: `{service-name}-app` (the Spring Boot app) and `{service-name}-api` (its contract library).
 
 ---
 
@@ -15,10 +15,14 @@ In the sections below, `{service-name}` stands for one deployable, `ingester` or
 
 ```
 {repo-root}/
-├── ingester/                          # Spring Boot app: Ingester deployable
-├── ingester-api/                      # java-library: event records, Version bundle and manifest formats
-├── answering/                         # Spring Boot app: Answering deployable
-├── answering-api/                     # java-library: public API contract used by the web app
+├── ingester/                          # Ingester deployable
+│   ├── ingester-app/                  # Spring Boot app             (:ingester:ingester-app)
+│   └── ingester-api/                  # java-library: event records, Version bundle and manifest formats
+│                                      #                             (:ingester:ingester-api)
+├── answering/                         # Answering deployable
+│   ├── answering-app/                 # Spring Boot app             (:answering:answering-app)
+│   └── answering-api/                 # java-library: public API contract used by the web app
+│                                      #                             (:answering:answering-api)
 ├── build-logic/                       # Included build: convention plugins and their TestKit tests
 ├── build.gradle.kts                   # Root build file
 ├── settings.gradle.kts                # Module includes, toolchain resolver
@@ -33,9 +37,9 @@ In the sections below, `{service-name}` stands for one deployable, `ingester` or
 
 | Module | Purpose | Plugin |
 |--------|---------|--------|
-| `ingester` | Ingester deployable: domain, application, infrastructure layers | `sca.spring-boot-deployable` |
+| `ingester-app` | Ingester deployable: domain, application, infrastructure layers | `sca.spring-boot-deployable` |
 | `ingester-api` | Contract between the deployables: event records with their `TOPIC`, the Version bundle and rebuild manifest formats, and the value types inside them (Provision path, Jurisdiction key, Authority label) | `sca.api-library` |
-| `answering` | Answering deployable: domain, application, infrastructure layers | `sca.spring-boot-deployable`, `sca.evaluation-test` |
+| `answering-app` | Answering deployable: domain, application, infrastructure layers | `sca.spring-boot-deployable`, `sca.evaluation-test` |
 | `answering-api` | Public API contract for the web app: request/response DTOs, validators | `sca.api-library` |
 
 Not adopted: no `-client` SDK module and no shared domain module. Each deployable has its own domain model. Answering maps Version bundle contents into its own domain records (`toDomain`).
@@ -43,9 +47,10 @@ Not adopted: no `-client` SDK module and no shared domain module. Each deployabl
 ### Module Dependency Rules
 
 - `-api` modules have **no dependency** on any Spring Boot module, or on each other
-- `ingester` depends on `ingester-api` via `implementation`
-- `answering` depends on `answering-api` and `ingester-api` via `implementation`; it uses `ingester-api` only in its Kafka listeners (`application/stream/`) and bundle loader
-- `ingester` never depends on anything from Answering
+- `ingester-app` depends on `ingester-api` via `implementation`
+- `answering-app` depends on `answering-api` and `ingester-api` via `implementation`; it uses `ingester-api` only in its Kafka listeners (`application/stream/`) and bundle loader. This is the only dependency that crosses the two deployable folders
+- Nothing under `ingester/` depends on anything under `answering/`
+- The `-api` modules keep distinct names (`ingester-api`, `answering-api`), never just `api`: two projects with the same name and group would share Maven coordinates, and Gradle would treat them as one module
 
 The build enforces these rules: each module's `check` runs `verifyModuleRules`, which fails on a forbidden project dependency in any configuration, or on a Spring Boot component on an `-api` module's classpath. The Spring Boot BOM, imported with `platform(...)`, is allowed, because it only constrains versions.
 
@@ -57,17 +62,17 @@ Shared build configuration lives in precompiled convention plugins in the `build
 |--------|-----------|--------------|
 | `sca.java-conventions` | every module (through the plugins below) | Java 25 toolchain; Spotless on every source set (palantir-java-format, fully qualified type names replaced by imports, unused imports removed); Lombok in every source set; JUnit Jupiter from the Boot BOM; JaCoCo verification in `check` (80% line, 70% branch, excluding `*Application` and `*MapperImpl`) |
 | `sca.api-library` | `ingester-api`, `answering-api` | `java-library`, `java-test-fixtures`, the module rules |
-| `sca.spring-boot-deployable` | `ingester`, `answering` | Spring Boot and dependency-management plugins, `java-test-fixtures`, the `integrationTest` and `businessTest` suites (in `check`), the module rules |
-| `sca.evaluation-test` | `answering` | The `evaluationTest` suite, which is never part of `check` or `build` |
+| `sca.spring-boot-deployable` | `ingester-app`, `answering-app` | Spring Boot and dependency-management plugins, `java-test-fixtures`, the `integrationTest` and `businessTest` suites (in `check`), the module rules |
+| `sca.evaluation-test` | `answering-app` | The `evaluationTest` suite, which is never part of `check` or `build` |
 | `sca.module-rules` | every module (through the plugins above) | The module dependency rules |
 
 The plugins read versions from `gradle/libs.versions.toml`. Their behaviour is tested by Gradle TestKit functional tests in `build-logic/src/functionalTest/`, which the root `check` runs.
 
-### Deployable Module `build.gradle.kts`
+### Deployable App Module `build.gradle.kts`
 
 The template below is for one deployable. The two differ in their dependencies:
-- **`ingester`:** Tika and PDFBox for parsing, ShedLock, Spring Kafka and the namastack outbox starter (producer side), the object storage client. It has no web API, no pgvector and makes no Claude calls.
-- **`answering`:** the Anthropic model starter, pgvector, `ingester-api`, Spring Kafka (consumer side), Spring Session JDBC, Spring Security for login. It has no Tika or PDFBox.
+- **`ingester-app`:** Tika and PDFBox for parsing, ShedLock, Spring Kafka and the namastack outbox starter (producer side), the object storage client. It has no web API, no pgvector and makes no Claude calls.
+- **`answering-app`:** the Anthropic model starter, pgvector, `ingester-api`, Spring Kafka (consumer side), Spring Session JDBC, Spring Security for login. It has no Tika or PDFBox.
 
 Both reach the self-hosted embedding model through an `EmbeddingPort` ([ADR 0021](../adr/0021-self-hosted-embedding-model.md)).
 
@@ -79,7 +84,7 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":{service-name}-api"))
+    implementation(project(":{service-name}:{service-name}-api"))
 
     // Spring Boot starters
     implementation("org.springframework.boot:spring-boot-starter-web")
@@ -106,7 +111,7 @@ dependencies {
     annotationProcessor(libs.mapstruct.processor)
 
     // Test fixtures
-    testFixturesApi(testFixtures(project(":{service-name}-api")))
+    testFixturesApi(testFixtures(project(":{service-name}:{service-name}-api")))
     testFixturesImplementation("org.assertj:assertj-core")
     testFixturesImplementation("org.mockito:mockito-core")
 
@@ -120,7 +125,7 @@ dependencies {
 Each deployable has these source sets for its test tiers. Directories are kebab-case and task names camelCase:
 
 ```
-{service-name}/src/
+{service-name}/{service-name}-app/src/
 ├── main/
 │   ├── java/                          # Production code
 │   └── resources/
@@ -236,7 +241,7 @@ Messaging: the ingester has `domain/port/EventPublisher.java` and `infrastructur
     └── @Valid{Annotation}.java            # Custom validation annotations
 ```
 
-**API test fixtures** (`{service-name}-api/src/testFixtures/java/`):
+**API test fixtures** (`{service-name}/{service-name}-api/src/testFixtures/java/`):
 
 ```
 {service.package}.api.model/
@@ -249,7 +254,7 @@ Messaging: the ingester has `domain/port/EventPublisher.java` and `infrastructur
 
 ## 5. Test Fixtures Package Tree
 
-Located in `{service-name}/src/testFixtures/java/`:
+Located in `{service-name}/{service-name}-app/src/testFixtures/java/`:
 
 ```
 {service.package}.test/
@@ -276,7 +281,7 @@ Located in `{service-name}/src/testFixtures/java/`:
 
 ## 6. Business Test Package Tree
 
-Located in `{service-name}/src/business-test/java/`:
+Located in `{service-name}/{service-name}-app/src/business-test/java/`:
 
 ```
 {service.package}/
