@@ -7,6 +7,8 @@
 # Build output
 .gradle/
 build/
+# OpenSpec groups build-related capabilities under specs/build/, which is not build output
+!openspec/**/build/
 out/
 node_modules/
 dist/
