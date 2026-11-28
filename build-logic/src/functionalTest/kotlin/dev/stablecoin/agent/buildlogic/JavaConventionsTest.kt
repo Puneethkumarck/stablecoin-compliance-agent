@@ -121,6 +121,57 @@ class JavaConventionsTest {
     }
 
     @Test
+    fun shouldOrderImportsAsCodingStandardsSection66() {
+        val alphabetical =
+            """
+            package dev.stablecoin.agent.sample;
+
+            import static org.assertj.core.api.Assertions.assertThat;
+
+            import com.example.Widget;
+            import dev.stablecoin.agent.Other;
+            import jakarta.validation.Valid;
+            import java.util.List;
+            import lombok.Builder;
+            import org.springframework.stereotype.Service;
+
+            @Service
+            @Builder
+            class Ordered {
+                @Valid
+                private final List<Widget> widgets;
+
+                private final Other other;
+
+                boolean isEmpty() {
+                    assertThat(widgets).isNotNull();
+                    return widgets.isEmpty();
+                }
+            }
+            """
+        val build = fixture().write("lib/src/main/java/dev/stablecoin/agent/sample/Ordered.java", alphabetical)
+
+        build.fails(":lib:spotlessCheck")
+        build.succeeds(":lib:spotlessApply")
+
+        // Static first; then internal, com, other third-party, java, jakarta, org (coding-standards.md §6.6).
+        assertThat(dir.resolve("lib/src/main/java/dev/stablecoin/agent/sample/Ordered.java").readText())
+            .contains(
+                """
+                import static org.assertj.core.api.Assertions.assertThat;
+
+                import dev.stablecoin.agent.Other;
+                import com.example.Widget;
+                import lombok.Builder;
+                import java.util.List;
+                import jakarta.validation.Valid;
+                import org.springframework.stereotype.Service;
+                """.trimIndent(),
+            )
+        build.succeeds(":lib:spotlessCheck")
+    }
+
+    @Test
     fun shouldCompileLombokInEverySourceSet() {
         val build =
             fixture()

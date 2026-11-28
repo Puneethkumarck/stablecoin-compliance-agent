@@ -15,13 +15,16 @@ java {
 }
 
 // Every class is referenced through an import: fully qualified type names are replaced by imports,
-// and unused imports are removed, before palantir-java-format orders and formats the result.
+// and unused imports are removed. palantir-java-format then formats the file, and importOrder runs last,
+// because palantir sorts imports alphabetically. The order is coding-standards.md §6.6: static imports,
+// a blank line, then one block of internal, com, other third-party, java, jakarta and org imports.
 spotless {
     java {
         target("src/*/java/**/*.java")
         shortenFullyQualifiedTypes()
         removeUnusedImports()
         palantirJavaFormat(catalogVersion("palantir-java-format"))
+        importOrder("\\#", "dev.stablecoin.agent|com||java|jakarta|org")
         formatAnnotations()
     }
 }
