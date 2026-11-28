@@ -84,3 +84,5 @@ Check that each of these is non-empty: `assignees`, `labels`, `milestone`, `proj
 If the Copilot request leaves both reviewer fields empty, Copilot code review isn't enabled for this account. Say so, and report Reviewers as the one field that can't be filled. Don't invent a reviewer.
 
 **Done when:** every field is confirmed filled, or the user has been told exactly which one isn't and why. Report the PR URL with the filled values.
+
+If the PR changes something a user or the business would notice (not only tooling, docs or enabling work) and the `illustrated-feature-guide` skill is available, end the report with a one-line offer of an illustrated PM summary of the PR, using that skill's PR-summary mode. Write the summary only if the user accepts.
