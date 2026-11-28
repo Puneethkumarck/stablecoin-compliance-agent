@@ -20,7 +20,7 @@ Constraints that shape the approach:
   | foojay toolchain resolver | 1.0.0 | Plugin Portal |
   | JaCoCo | 0.8.16 | Maven Central; handles Java 27 class files |
   | MapStruct | 1.6.3 | latest stable; 1.7.0 is still beta |
-  | ArchUnit | 1.5.1 | Maven Central |
+  | ArchUnit | 1.5.1, as `archunit-junit6` | Maven Central. Reads Java 25 to 27 class files. `archunit-junit5` is built on JUnit Platform 1.14, while Boot 4.2 manages JUnit 6.1.3, so the JUnit 6 artifact is used |
   | WireMock standalone | 3.13.2 | latest stable; 4.0.0 is still beta |
   | pgvector image | `pgvector/pgvector:0.8.7-pg19` | Docker Hub tag exists |
   | React | 19.3.1 | npm |

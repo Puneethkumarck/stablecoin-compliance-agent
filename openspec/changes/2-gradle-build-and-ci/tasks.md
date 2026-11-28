@@ -7,10 +7,10 @@ Test tiers used below:
 
 ## 1. PRD §9 checks and version confirmation
 
-- [ ] 1.1 Run the pgvector check from design D11 in the scratchpad against `pgvector/pgvector:0.8.7-pg19`: `CREATE EXTENSION vector`, `extversion = 0.8.7`, an HNSW and an IVFFlat index, and an ordered `<=>` query. If any step fails, repeat on `0.8.7-pg18`. Verify by saving the psql transcript in the scratchpad and noting the PostgreSQL major to use.
-- [ ] 1.2 Run the throwaway Spring AI starter check from design D11 in the scratchpad (Boot 4.2.0, `spring-ai-bom` 2.1.0, the Anthropic and pgvector starters, a dummy API key, the pgvector container from 1.1). Verify that the context starts and `vector_store` exists, and note the resolved Anthropic Java SDK version. Nothing from this project is added to the repository.
-- [ ] 1.3 Re-confirm every version in design's Context table on Maven Central, the Gradle Plugin Portal or npm on the day of apply, and replace any that moved. Verify that none is a milestone, release candidate, beta or snapshot, and that each Boot-managed version matches `spring-boot-dependencies-4.2.0.pom`. Also confirm, from release notes, that ArchUnit 1.5.1 reads Java 25 class files and that `archunit-junit5` runs on the Boot-managed JUnit 6.1.3. If it does not, pick the version that does, before 6.2 depends on it.
-- [ ] 1.4 Update the PRD §9 versions table. Record:
+- [x] 1.1 Run the pgvector check from design D11 in the scratchpad against `pgvector/pgvector:0.8.7-pg19`: `CREATE EXTENSION vector`, `extversion = 0.8.7`, an HNSW and an IVFFlat index, and an ordered `<=>` query. If any step fails, repeat on `0.8.7-pg18`. Verify by saving the psql transcript in the scratchpad and noting the PostgreSQL major to use.
+- [x] 1.2 Run the throwaway Spring AI starter check from design D11 in the scratchpad (Boot 4.2.0, `spring-ai-bom` 2.1.0, the Anthropic and pgvector starters, a dummy API key, the pgvector container from 1.1). Verify that the context starts and `vector_store` exists, and note the resolved Anthropic Java SDK version. Nothing from this project is added to the repository.
+- [x] 1.3 Re-confirm every version in design's Context table on Maven Central, the Gradle Plugin Portal or npm on the day of apply, and replace any that moved. Verify that none is a milestone, release candidate, beta or snapshot, and that each Boot-managed version matches `spring-boot-dependencies-4.2.0.pom`. Also confirm, from release notes, that ArchUnit 1.5.1 reads Java 25 class files and that `archunit-junit5` runs on the Boot-managed JUnit 6.1.3. If it does not, pick the version that does, before 6.2 depends on it.
+- [x] 1.4 Update the PRD §9 versions table. Record:
   - the confirmed versions, with the check date, and every difference from the old table marked (TypeScript 7.0.2 on npm, with the 6-or-7 choice left to #9)
   - the PostgreSQL 19/18 outcome and how it was checked
   - the Spring AI starter result, marked as a throwaway, and the Anthropic SDK version
@@ -18,8 +18,8 @@ Test tiers used below:
   - Tika and PDFBox as confirmed by E2, and Playwright by its later phase
 
   Rewrite the "To verify before building" list as outcomes. Verify against every scenario in `specs/build/dependency-versions/spec.md` about the PRD table.
-- [ ] 1.5 Update the placeholder versions in `docs/standards/tech-stack.md` §13 (drop the Lombok, Tika and PDFBox lines in favour of "Boot-managed" and "confirmed by E2" notes; and §4 if PostgreSQL falls back to 18) and in the ADR-001 snippet in `docs/standards/engineering-decisions.md`. Change the ADR-001 snippet to catalog aliases, with no inline versions. Verify that every version there now matches PRD §9.
-- [ ] 1.6 Update `docs/standards/testing-standards.md`. In §15, `evaluationTest` needs a real API key only once the Test set has Approved answers (E6), and runs with none before then. In §1, add the build-logic TestKit functional tests as a separate kind of test, outside the deployables' four source sets (design D8). Verify that neither section contradicts `specs/build/test-tiers/spec.md` or design D8.
+- [x] 1.5 Update the placeholder versions in `docs/standards/tech-stack.md` §13 (drop the Lombok, Tika and PDFBox lines in favour of "Boot-managed" and "confirmed by E2" notes; and §4 if PostgreSQL falls back to 18) and in the ADR-001 snippet in `docs/standards/engineering-decisions.md`. Change the ADR-001 snippet to catalog aliases, with no inline versions. Verify that every version there now matches PRD §9.
+- [x] 1.6 Update `docs/standards/testing-standards.md`. In §15, `evaluationTest` needs a real API key only once the Test set has Approved answers (E6), and runs with none before then. In §1, add the build-logic TestKit functional tests as a separate kind of test, outside the deployables' four source sets (design D8). Verify that neither section contradicts `specs/build/test-tiers/spec.md` or design D8.
 
 ## 2. Gradle skeleton
 
