@@ -1,0 +1,415 @@
+# Project Structure
+
+> Physical layout of the two Java/Spring Boot deployables, the ingester and Answering, following Hexagonal Architecture.
+> Agents: use this as the authoritative reference for file placement decisions.
+
+For tech stack see [tech-stack.md](tech-stack.md). For coding rules see [coding-standards.md](coding-standards.md). For the full doc index see [README.md](README.md). Why there are two deployables: [ADR 0019](../adr/0019-two-deployables-ingester-and-answering.md) and the [system design](../design/system-design.md) §1–§5.
+
+The backend is **two deployables in one repository and one Gradle build**. The **ingester** fetches, archives and parses official texts and publishes events; it serves no API. **Answering** holds and serves the Library and is the only service with an API (login, review, Questions, Answers, Answer records, Profiles). Each has its own database, and the only link between them is the ingester's events on Kafka ([ADR 0022](../adr/0022-events-over-kafka-with-version-bundles.md)). The React/TypeScript frontend lives outside these Gradle modules and talks only to Answering's API.
+
+In the sections below, `{service-name}` stands for one deployable, `ingester` or `answering`. Both follow the same layout.
+
+---
+
+## 1. Gradle Multi-Module Layout
+
+```
+{repo-root}/
+├── ingester/                          # Spring Boot app: Ingester deployable
+├── ingester-api/                      # java-library: event records, Version bundle and manifest formats
+├── answering/                         # Spring Boot app: Answering deployable
+├── answering-api/                     # java-library: public API contract used by the web app
+├── build.gradle.kts                   # Root build file
+├── settings.gradle.kts                # Module includes
+└── gradle/libs.versions.toml          # Version catalog
+```
+
+### Module Responsibilities
+
+| Module | Purpose | Plugin |
+|--------|---------|--------|
+| `ingester` | Ingester deployable: domain, application, infrastructure layers | `org.springframework.boot` |
+| `ingester-api` | Contract between the deployables: event records with their `TOPIC`, the Version bundle and rebuild manifest formats, and the value types inside them (Provision path, Jurisdiction key, Authority label) | `java-library` |
+| `answering` | Answering deployable: domain, application, infrastructure layers | `org.springframework.boot` |
+| `answering-api` | Public API contract for the web app: request/response DTOs, validators | `java-library` |
+
+Not adopted: no `-client` SDK module and no shared domain module. Each deployable has its own domain model. Answering maps Version bundle contents into its own domain records (`toDomain`).
+
+### Module Dependency Rules
+
+- `-api` modules have **no dependency** on any Spring Boot module, or on each other
+- `ingester` depends on `ingester-api` via `implementation`
+- `answering` depends on `answering-api` and `ingester-api` via `implementation`; it uses `ingester-api` only in its Kafka listeners (`application/stream/`) and bundle loader
+- `ingester` never depends on anything from Answering
+
+### Root `build.gradle.kts`
+
+```kotlin
+plugins {
+    id("org.springframework.boot") apply false
+    java
+}
+
+subprojects {
+    group = "dev.stablecoin.agent"
+
+    java {
+        toolchain {
+            languageVersion.set(JavaLanguageVersion.of(25))
+        }
+    }
+}
+```
+
+### Deployable Module `build.gradle.kts`
+
+The template below is for one deployable. The two differ in their dependencies:
+- **`ingester`:** Tika and PDFBox for parsing, ShedLock, Spring Kafka and the namastack outbox starter (producer side), the object storage client. It has no web API, no pgvector and makes no Claude calls.
+- **`answering`:** the Anthropic model starter, pgvector, `ingester-api`, Spring Kafka (consumer side), Spring Session JDBC, Spring Security for login. It has no Tika or PDFBox.
+
+Both reach the self-hosted embedding model through an `EmbeddingPort` ([ADR 0021](../adr/0021-self-hosted-embedding-model.md)).
+
+```kotlin
+plugins {
+    id("org.springframework.boot")
+    `java-test-fixtures`
+}
+
+dependencies {
+    implementation(project(":{service-name}-api"))
+
+    // Spring Boot starters
+    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-security")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
+
+    implementation("org.flywaydb:flyway-core")
+    implementation("org.flywaydb:flyway-database-postgresql")
+    runtimeOnly("org.postgresql:postgresql")
+
+    // AI: model connection and vector search only (ADR 0007)
+    implementation(platform(libs.spring.ai.bom))
+    implementation("org.springframework.ai:spring-ai-starter-model-anthropic")
+    implementation("org.springframework.ai:spring-ai-starter-vector-store-pgvector")
+
+    // Parsing
+    implementation(libs.tika.core)
+    implementation(libs.pdfbox)
+
+    // Mapping
+    implementation(libs.mapstruct)
+    annotationProcessor(libs.mapstruct.processor)
+
+    // Test fixtures
+    testFixturesApi(testFixtures(project(":{service-name}-api")))
+    testFixturesImplementation("org.assertj:assertj-core")
+    testFixturesImplementation("org.mockito:mockito-core")
+
+    developmentOnly("org.springframework.boot:spring-boot-devtools")
+}
+```
+
+---
+
+## 2. Source Set Layout
+
+The core module uses custom Gradle source sets for test tiers:
+
+```
+{service-name}/src/
+├── main/
+│   ├── java/                          # Production code
+│   └── resources/
+│       ├── application.yml            # Base config
+│       ├── application-test.yml       # Test profile (WireMock URLs, fast intervals)
+│       └── db/migration/              # Flyway: V{N}__{TICKET}_{description}.sql
+├── test/
+│   ├── java/                          # Unit tests (Mockito, no Spring context)
+│   └── resources/
+├── testFixtures/
+│   └── java/                          # Shared fixtures, stubs, base test classes
+├── integration-test/
+│   └── java/                          # Integration tests (Spring context, DB, WireMock)
+└── business-test/
+    ├── java/                          # End-to-end business tests (real server)
+    └── resources/
+        └── batch/                     # Test data files (CSV, etc.)
+```
+
+### Gradle Source Set Configuration
+
+```kotlin
+sourceSets {
+    create("integrationTest") {
+        compileClasspath += sourceSets.main.get().output + sourceSets.testFixtures.get().output
+        runtimeClasspath += sourceSets.main.get().output + sourceSets.testFixtures.get().output
+    }
+    create("businessTest") {
+        compileClasspath += sourceSets.main.get().output + sourceSets.testFixtures.get().output
+        runtimeClasspath += sourceSets.main.get().output + sourceSets.testFixtures.get().output
+    }
+}
+
+tasks.register<Test>("integrationTest") {
+    testClassesDirs = sourceSets["integrationTest"].output.classesDirs
+    classpath = sourceSets["integrationTest"].runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter(tasks.test)
+}
+
+tasks.register<Test>("businessTest") {
+    testClassesDirs = sourceSets["businessTest"].output.classesDirs
+    classpath = sourceSets["businessTest"].runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter(tasks.named("integrationTest"))
+}
+```
+
+---
+
+## 3. Package Tree
+
+**Root package:** `dev.stablecoin.agent`. Each deployable has its own sub-package under it: `dev.stablecoin.agent.ingester` and `dev.stablecoin.agent.answering`. The trees below write that deployable package as `{service.package}`; the tree is the same for both.
+
+```
+{service.package}/
+│
+├── {Service}Application.java              # @SpringBootApplication main class
+│
+├── application/                            # Input adapters (driving side)
+│   ├── config/
+│   │   └── WebConfig.java                 # CORS, argument resolvers
+│   ├── security/
+│   │   └── Roles.java                     # Role constants
+│   ├── controller/
+│   │   ├── GlobalExceptionHandler.java    # @RestControllerAdvice
+│   │   ├── ErrorCodes.java                # Structured error code constants
+│   │   ├── {resource}/
+│   │   │   ├── {Resource}Controller.java  # @RestController
+│   │   │   ├── handler/                   # Controller-level command handlers
+│   │   │   └── mapper/                    # DTO <-> domain mappers
+│   │   └── {other-resource}/
+│   └── job/
+│       └── {Scheduled}Job.java            # @Scheduled cron jobs
+│
+├── domain/                                 # Core business logic (innermost layer)
+│   ├── {aggregate}/
+│   │   ├── {Aggregate}CommandHandler.java # Orchestrates domain operations (@Transactional here)
+│   │   ├── {Aggregate}CreationService.java # Factory for new aggregates
+│   │   ├── {Aggregate}Repository.java     # Repository port (interface)
+│   │   ├── {Aggregate}Validator.java      # Business validation rules
+│   │   ├── {Aggregate}QueryHandler.java   # Read-side queries
+│   │   ├── mapper/
+│   │   └── model/
+│   │       ├── core/                      # Aggregate root + value objects (records)
+│   │       ├── events/                    # Commands, and in-process domain events if needed
+│   │       └── query/                     # Query parameter objects
+│   ├── common/
+│   │   ├── {Capability}Provider.java      # Shared port interfaces
+│   │   └── model/                         # Shared value objects
+│   ├── exceptions/                        # Domain-specific exceptions
+│   └── statemachine/                      # Optional: only if an aggregate has a genuinely complex lifecycle
+│
+└── infrastructure/                         # Output adapters (driven side)
+    ├── client/
+    │   ├── {source}/
+    │   │   ├── {Source}Adapter.java       # Package-private; implements domain port using RestClient
+    │   │   └── {ResponseDto}.java         # External response models
+    │   └── mapper/
+    ├── db/
+    │   ├── {aggregate}/
+    │   │   ├── {Aggregate}Entity.java     # JPA @Entity
+    │   │   ├── {Aggregate}JpaRepository.java # Spring Data interface
+    │   │   ├── {Aggregate}RepositoryAdapter.java # Package-private; implements domain port
+    │   │   └── mapper/                    # Entity <-> domain mappers
+    │   └── common/
+    └── common/
+```
+
+Messaging: the ingester has `domain/port/EventPublisher.java` and `infrastructure/messaging/` (outbox publisher and handler). Answering has `application/stream/` for its Kafka listeners. See the [system design](../design/system-design.md) §3 and the [ArcPay outbox reference](../reference/arcpay-events-outbox-kb.md).
+
+---
+
+## 4. API Module Package Tree
+
+```
+{service.package}.api.model/
+├── Create{Resource}Request.java           # @Valid request DTOs
+├── {Resource}Response.java                # Response DTOs
+├── {Resource}View.java                    # List/summary DTOs
+├── common/
+│   ├── {Status}Enum.java                  # Status enumerations
+│   └── {Type}Enum.java                    # Type enumerations
+└── validator/
+    ├── ErrorMessages.java                 # Validation error message constants
+    ├── {Custom}Validator.java             # ConstraintValidator implementations
+    └── @Valid{Annotation}.java            # Custom validation annotations
+```
+
+**API test fixtures** (`{service-name}-api/src/testFixtures/java/`):
+
+```
+{service.package}.api.model/
+├── {Resource}Fixtures.java
+├── {Resource}RequestFixtures.java
+└── CommonFixtures.java
+```
+
+---
+
+## 5. Test Fixtures Package Tree
+
+Located in `{service-name}/src/testFixtures/java/`:
+
+```
+{service.package}.test/
+├── FullContextIntegrationTest.java        # Integration test base class
+├── RestControllerAbstractTest.java        # Controller test base (extends above)
+├── TestUtils.java                         # eqIgnoringTimestamps, eqIgnoring utilities
+├── commons/
+│   └── AuthenticationGenerator.java       # Auth test helpers
+├── fixtures/
+│   ├── {Aggregate}Fixtures.java           # One per aggregate (constants per state)
+│   ├── CommonFixtures.java                # Shared: shared SOME_* constants
+│   ├── {Subdomain}Fixtures.java           # Per-subdomain fixtures
+│   └── ...
+├── stubs/
+│   ├── {source}/                          # One package per external source
+│   │   ├── {Source}Stubs.java             # Stub container class
+│   │   └── {Operation}StubDefinition.java # Individual WireMock stub
+│   └── ...
+└── request/
+    └── Invalid{Request}Provider.java      # ArgumentsProvider for validation tests
+```
+
+---
+
+## 6. Business Test Package Tree
+
+Located in `{service-name}/src/business-test/java/`:
+
+```
+{service.package}/
+├── BusinessTest.java                      # Base: @SpringBootTest(DEFINED_PORT) + @DirtiesContext
+├── {Feature}FlowBusinessTest.java         # E2E flow tests
+├── {Resource}ControllerBusinessTest.java   # Full-stack controller tests
+└── common/
+    ├── TestContext.java                    # Builder-based test state holder
+    ├── BusinessTestHelper.java            # Static helper methods
+    └── BusinessTestMapper.java            # MapStruct mapper for assertions
+```
+
+---
+
+## 7. File Placement Decision Tree
+
+```
+Where does this new file go?
+
+REST endpoint?
+  → application/controller/{resource}/
+
+Scheduled job?
+  → application/job/
+
+Spring config bean?
+  → application/config/
+
+Business logic (no infra deps)?
+  → domain/{aggregate}/
+
+Domain port interface?
+  → domain/{aggregate}/ or domain/common/
+
+Domain model / value object?
+  → domain/{aggregate}/model/core/
+
+Domain command or event?
+  → domain/{aggregate}/model/events/
+
+Query parameter object?
+  → domain/{aggregate}/model/query/
+
+Domain exception?
+  → domain/exceptions/
+
+State machine (optional, complex lifecycles only)?
+  → domain/statemachine/
+
+JPA entity or Spring Data repo?
+  → infrastructure/db/{aggregate}/
+
+Entity ↔ domain mapper?
+  → infrastructure/db/{aggregate}/mapper/
+
+External HTTP client adapter (e.g. an Official source such as EUR-Lex Cellar or the Federal Register API)?
+  → infrastructure/client/{source}/
+
+Request/response DTO of Answering's public API?
+  → answering-api module
+
+Event record, or the Version bundle / manifest format?
+  → ingester-api module
+
+Outbox publisher or handler (ingester)?
+  → ingester: infrastructure/messaging/ (package-private, behind the domain EventPublisher port)
+
+Kafka listener (Answering)?
+  → answering: application/stream/
+
+Test fixture constants/builders?
+  → src/testFixtures/java/.../fixtures/
+
+WireMock stub for an external source?
+  → src/testFixtures/java/.../stubs/{source}/
+
+Unit test?
+  → src/test/java/ (mirrors production package)
+
+Integration test?
+  → src/integration-test/java/
+
+Business flow test?
+  → src/business-test/java/
+
+Flyway migration?
+  → src/main/resources/db/migration/V{N}__{TICKET}_{description}.sql
+```
+
+---
+
+## 8. Naming Conventions
+
+### File Naming
+
+| Type | Convention | Example |
+|------|-----------|---------|
+| Aggregate root | `{Aggregate}.java` | `Question.java` |
+| Repository port | `{Aggregate}Repository.java` | `QuestionRepository.java` |
+| Command handler | `{Aggregate}CommandHandler.java` | `QuestionCommandHandler.java` |
+| Creation service | `{Aggregate}CreationService.java` | `QuestionCreationService.java` |
+| JPA entity | `{Aggregate}Entity.java` | `QuestionEntity.java` |
+| JPA repository | `{Aggregate}JpaRepository.java` | `QuestionJpaRepository.java` |
+| Repository adapter | `{Aggregate}RepositoryAdapter.java` | `QuestionRepositoryAdapter.java` |
+| REST controller | `{Resource}Controller.java` | `QuestionController.java` |
+| Domain event (in-process, if needed) | `{Aggregate}StateChangedEvent.java` | `QuestionStateChangedEvent.java` |
+| Exception | `{Specific}Exception.java` | `QuestionNotFoundException.java` |
+| Client adapter | `{Source}Adapter.java` | `EurLexAdapter.java` |
+| Test fixture | `{Aggregate}Fixtures.java` | `QuestionFixtures.java` |
+| WireMock stub | `{Service}Stubs.java` | `EurLexStubs.java` |
+
+### Package Naming
+
+- Always lowercase, singular: `domain.question.model.core`, not `domain.questions.models`
+- Root: `dev.stablecoin.agent`; each deployable uses `dev.stablecoin.agent.ingester` or `dev.stablecoin.agent.answering` (written `{service.package}` in the trees above)
+- Package and type names use the glossary in [CONTEXT.md](../../CONTEXT.md) (see coding-standards.md §6.5)
+
+### Migration Naming
+
+```
+V{sequential}__{TICKET}_{description}.sql
+```
+
+Example: `V1__SCA-12_create_question_table.sql`

@@ -1,0 +1,20 @@
+# OS and editors
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Build output
+.gradle/
+build/
+out/
+node_modules/
+dist/
+
+# Local config and secrets
+.env
+.env.*
+.claude/settings.local.json
+
+# Local scratch
+.scratch/

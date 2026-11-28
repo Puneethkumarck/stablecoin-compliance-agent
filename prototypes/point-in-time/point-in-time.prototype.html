@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE: What can be cited on a date?</title>
+<style>
+  :root { --ink:#1d2330; --muted:#6a7282; --line:#e3e6ec; --bg:#fafbfc; --card:#fff;
+          --accent:#2f5fd0; --accent-soft:#eaf0fd; --warn:#a15c00; --warn-soft:#fff4e0;
+          --bad:#b42318; --bad-soft:#fdecea; --ok:#1f7a4d; --ok-soft:#e8f5ee; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { max-width:1200px; margin:0 auto; padding:28px 24px 80px; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  h3 { font-size:13px; margin:18px 0 8px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:10px; background:#eef0f4; color:var(--muted); margin-right:4px; white-space:nowrap; }
+  .proto { background:var(--warn-soft); color:var(--warn); font-weight:600; }
+  .intro { color:#3b4252; max-width:900px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-top:16px; }
+  .controls { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-end; }
+  .controls label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px; }
+  input[type=date], select, input[type=text] { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  button { font:inherit; padding:6px 11px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; color:var(--ink); }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.small { padding:3px 8px; font-size:12px; }
+  .quick { display:flex; gap:4px; flex-wrap:wrap; margin-top:4px; }
+  .grid { display:grid; grid-template-columns: 380px 1fr; gap:16px; align-items:start; }
+  @media (max-width: 950px) { .grid { grid-template-columns: 1fr; } }
+  .tabs { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:12px; }
+  .tabs button { font-size:12px; }
+  .tabs button.on { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+  .actions button { display:block; width:100%; text-align:left; margin-bottom:6px; }
+  .row-inline { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
+  .row-inline button { width:auto; margin:0; }
+  .steps button { display:block; width:100%; text-align:left; margin-bottom:6px; }
+  .steps button.done { color:var(--muted); background:#f4f5f7; }
+  .steps button.done::before { content:"✓ "; color:var(--ok); }
+  .steps button.next { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+  .msg { margin-top:10px; padding:8px 10px; border-radius:6px; background:var(--accent-soft); font-size:13px; }
+  .msg.err { background:var(--bad-soft); color:var(--bad); }
+  .banner { padding:8px 12px; border-radius:6px; background:var(--warn-soft); color:var(--warn); margin-bottom:10px; font-size:13px; }
+  .sec { margin-top:18px; }
+  .sec:first-child { margin-top:0; }
+  .sec-title { font-weight:600; margin-bottom:6px; display:flex; gap:8px; align-items:baseline; }
+  .sec-title .count { color:var(--muted); font-weight:400; font-size:12px; }
+  .item { border:1px solid var(--line); border-radius:8px; padding:9px 12px; margin-bottom:6px; background:#fff; }
+  .item.changed { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }
+  .cite { font-weight:600; }
+  .meta { font-size:12px; color:var(--muted); margin-top:2px; }
+  .text { font-size:13px; color:#3b4252; margin-top:4px; }
+  .notes { margin:4px 0 0; padding-left:18px; font-size:12px; }
+  .notes li { margin:1px 0; }
+  .n-warn { color:var(--warn); } .n-bad { color:var(--bad); } .n-info { color:var(--muted); }
+  .what-changed { font-size:12px; color:var(--accent); margin-top:3px; }
+  .lab-Law { background:#e8eefc; color:#24479b; }
+  .lab-Binding { background:#e8f5ee; color:var(--ok); }
+  .lab-Guidance { background:#f2ecfb; color:#5b3a99; }
+  .lab-Draft { background:var(--warn-soft); color:var(--warn); }
+  .rv-reviewed { background:var(--ok-soft); color:var(--ok); }
+  .rv-not { background:var(--warn-soft); color:var(--warn); }
+  .rv-rejected { background:var(--bad-soft); color:var(--bad); }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; }
+  tr.rejected td { color:#9aa1ad; text-decoration:line-through; }
+  .empty { color:var(--muted); font-size:13px; font-style:italic; }
+  ol.qs li { margin-bottom:6px; }
+  .desc { font-size:13px; color:#3b4252; margin-bottom:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <span class="tag proto">PROTOTYPE · throwaway · illustrative data</span>
+  <h1>What can the agent cite on a given date?</h1>
+  <p class="intro">
+    <b>Question this prototype answers:</b> does the point-in-time model in ADRs 0003, 0004, 0005 and 0018 hold up when you push real cases through it?
+    Pick an <b>as-of date</b>. The panel then shows every provision in the library sorted by how an answer may use it: in the law section, as not yet effective, as no longer effective, or as a draft.
+    Then make events happen. Treasury finalises the GENIUS rules, the EU amends MiCA, NYDFS adopts Part 202, and a Reviewer rejects a version. Watch what moves.
+    Texts are short paraphrases. The MiCA amendment and the EBA delegated regulation are <b>fictional</b>.
+    The logic sits in one pure module (<code>PointInTime</code>) that can be lifted out. The page is only a shell around it.
+  </p>
+
+  <div class="card controls">
+    <div>
+      <label>Today (what the library knows)</label>
+      <input type="date" id="today">
+      <div class="quick"><button class="small" id="plus7">+1 week</button><button class="small" id="plus30">+30 days</button></div>
+    </div>
+    <div>
+      <label>As-of date (the date the answer is about)</label>
+      <input type="date" id="asof">
+      <div class="quick" id="asofQuick"></div>
+    </div>
+    <div>
+      <label>Jurisdiction</label>
+      <select id="jur">
+        <option value="ALL">All</option>
+        <option value="EU">EU</option>
+        <option value="US">US (federal)</option>
+        <option value="NY">New York (brings in US federal)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <div class="tabs" id="tabs"></div>
+        <div id="panel"></div>
+        <div id="msg"></div>
+      </div>
+      <div class="card">
+        <h2>Daily summary to Reviewers</h2>
+        <div id="summary"></div>
+      </div>
+      <div class="card">
+        <h2>Answer records (never edited)</h2>
+        <div id="records"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div id="banners"></div>
+        <div id="answer"></div>
+      </div>
+      <div class="card">
+        <h2>Library: instruments and versions</h2>
+        <div id="library"></div>
+      </div>
+      <div class="card">
+        <h2>Open questions this prototype raises</h2>
+        <ol class="qs">
+          <li><b>A contingent date becoming fixed: is that a new Version?</b> ADR 0004 says the fixed date "arrives as a new Version". The glossary says a new Version is made "only if the legal text has changed". When Treasury finalises its rules, the text of GENIUS does not change. Here it is modelled as a new Version with unchanged text.</li>
+          <li><b>Contingencies that depend on each other.</b> Part 202 and the withdrawal of the 2022 letter are both tied to the GENIUS effective date. Under a strict reading of ADR 0004, they stay "expected by 18 Jan 2027 unless…" even after GENIUS has a fixed date, because nothing new arrives for Part 202. See scenario 5.</li>
+          <li><b>A condition that can no longer win.</b> From 21 Sep 2026 onward, "120 days after the final rules" always falls after 18 Jan 2027. Answers still say "unless … occurs earlier", although that can no longer happen.</li>
+          <li><b>Past as-of dates with an open condition.</b> "Expected by 18 Jan 2027" reads oddly when the as-of date is in the past, because the condition may already have been met without the library knowing.</li>
+          <li><b>When does a finalised Draft leave the proposals section?</b> Here it leaves as soon as the final instrument is known, even if that instrument is not yet effective on the as-of date.</li>
+          <li><b>Rejecting the only Version.</b> If no earlier Version exists, the instrument drops out of the library. Should that be treated as a Gap?</li>
+          <li><b>The quality bar vs FR-5.</b> The quality bar says nothing not effective on the as-of date is cited. FR-5 says contingent provisions are shown as "not yet effective". Here this is settled by never citing a not-yet-effective provision for what it says. It is cited through its effective-date provision, as ADR 0004 says. Please confirm.</li>
+          <li><b>Version period vs Provision effective date.</b> To make this work, a Version needed a "text from" date (when it became the instrument's wording) that is separate from when its provisions apply. The glossary currently merges the two.</li>
+          <li><b>Can a Withdrawn-by date be contingent?</b> The glossary says "from a stated date". Part 202 needs a contingent one.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     PURE LOGIC MODULE: no DOM. Liftable.
+     ============================================================ -->
+<script>
+const PointInTime = (() => {
+  const addDays = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const minDate = (a, b) => (a < b ? a : b);
+  const fixed = date => ({ kind: 'fixed', date });
+  const contingent = (condition, latest) => ({ kind: 'contingent', condition, latest });
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const fmt = d => { const [y, m, dd] = d.split('-'); return `${+dd} ${MONTHS[+m - 1]} ${y}`; };
+  const clone = x => JSON.parse(JSON.stringify(x));
+
+  const GENIUS_COND = 'the date 120 days after the final implementing regulations are issued';
+  const GENIUS_LATEST = '2027-01-18';
+  const P202_COND = 'the GENIUS Act effective date';
+
+  function initialState() {
+    return {
+      today: '2026-11-27',
+      asOf: '2026-11-27',
+      jurisdiction: 'ALL',
+      instruments: {
+        'mica':          { id: 'mica', name: 'MiCA', ident: 'Regulation (EU) 2023/1114', jur: 'EU', label: 'Law' },
+        'eba-rts-draft': { id: 'eba-rts-draft', name: 'EBA final draft RTS on reserve liquidity', ident: 'EBA/RTS/2026/xx', jur: 'EU', label: 'Draft' },
+        'genius':        { id: 'genius', name: 'GENIUS Act', ident: 'Pub. L. 119-27', jur: 'US', label: 'Law' },
+        'treasury-cert': { id: 'treasury-cert', name: 'Treasury state-certification procedures', ident: 'FR Doc. 2026-xxxxx', jur: 'US', label: 'Binding rule' },
+        'nydfs-letter':  { id: 'nydfs-letter', name: 'NYDFS 2022 Industry Letter', ident: 'NYDFS IL 2022-06-08', jur: 'NY', label: 'Guidance' },
+        'p202-draft':    { id: 'p202-draft', name: '23 NYCRR Part 202 (proposed)', ident: 'NYDFS proposed 23 NYCRR 202', jur: 'NY', label: 'Draft' },
+      },
+      versions: [
+        { id: 'mica-v1', inst: 'mica', n: 1, addedOn: '2023-06-09', review: 'reviewed', textFrom: '2023-06-29',
+          defaultEffective: fixed('2024-12-30'), consolidated: false, amendedBy: [],
+          provisions: [
+            { path: 'Art. 36(1)', heading: 'Reserve of assets', text: 'Issuers of asset-referenced tokens shall constitute and at all times maintain a reserve of assets.', effective: fixed('2024-06-30') },
+            { path: 'Art. 48(1)', heading: 'Offering e-money tokens', text: 'No person shall make an offer to the public of an EMT unless that person is an authorised credit or e-money institution.', effective: fixed('2024-06-30') },
+            { path: 'Art. 59(1)', heading: 'Authorisation of CASPs', text: 'A person shall not provide crypto-asset services unless authorised.' },
+            { path: 'Art. 149', heading: 'Entry into force and application', text: 'Applies from 30 December 2024. Titles III and IV apply from 30 June 2024.', effective: fixed('2023-06-29'), edp: true },
+          ] },
+        { id: 'eba-v1', inst: 'eba-rts-draft', n: 1, addedOn: '2026-06-15', review: 'reviewed', textFrom: '2026-06-15',
+          defaultEffective: null, consolidated: false, amendedBy: [],
+          provisions: [ { path: 'Art. 2', heading: 'Minimum share of deposits', text: 'At least 30% of the reserve shall be held as deposits with credit institutions.' } ] },
+        { id: 'genius-v1', inst: 'genius', n: 1, addedOn: '2025-07-19', review: 'reviewed', textFrom: '2025-07-18',
+          defaultEffective: contingent(GENIUS_COND, GENIUS_LATEST), consolidated: false, amendedBy: [],
+          provisions: [
+            { path: 'Sec. 3(a)', heading: 'Issuance only by permitted issuers', text: 'It shall be unlawful for any person other than a permitted payment stablecoin issuer to issue a payment stablecoin in the United States.' },
+            { path: 'Sec. 3(b)', heading: 'Offer or sale by service providers', text: 'Digital asset service providers may not offer or sell a payment stablecoin not issued by a permitted issuer.', effective: fixed('2028-07-18') },
+            { path: 'Sec. 4(a)(1)(A)', heading: 'Reserves', text: 'Maintain reserves backing outstanding payment stablecoins on at least a one-to-one basis.' },
+            { path: 'Sec. 20', heading: 'Effective date', text: 'Effective on the earlier of 18 months after enactment or 120 days after final regulations are issued.', effective: fixed('2025-07-18'), edp: true },
+          ] },
+        { id: 'treasury-v1', inst: 'treasury-cert', n: 1, addedOn: '2026-09-01', review: 'reviewed', textFrom: '2026-09-01',
+          defaultEffective: fixed('2026-09-30'), consolidated: false, amendedBy: [],
+          provisions: [
+            { path: '§ 1(a)', heading: 'State certification procedure', text: 'A State regulator seeking certification shall submit an initial certification to the Stablecoin Certification Review Committee.' },
+            { path: 'DATES', heading: 'Effective date statement', text: 'This rule is effective September 30, 2026.', effective: fixed('2026-09-01'), edp: true },
+          ] },
+        { id: 'nydfs-v1', inst: 'nydfs-letter', n: 1, addedOn: '2022-06-08', review: 'reviewed', textFrom: '2022-06-08',
+          defaultEffective: fixed('2022-06-08'), consolidated: false, amendedBy: [],
+          provisions: [
+            { path: 'Part II.A', heading: 'Redeemability', text: 'Holders must have a clear, enforceable right to redeem at par.' },
+            { path: 'Part II.B', heading: 'Reserve composition', text: 'Reserves limited to T-bills of 3 months or less, reverse repos, government money market funds and deposits.' },
+          ] },
+        { id: 'p202-v1', inst: 'p202-draft', n: 1, addedOn: '2026-10-01', review: 'reviewed', textFrom: '2026-10-01',
+          defaultEffective: null, consolidated: false, amendedBy: [],
+          provisions: [ { path: '§ 202.4(a)', heading: 'Reserve requirements', text: 'A licensed issuer shall maintain reserves at least equal to outstanding stablecoins.' } ] },
+      ],
+      amendments: [],   // { amending, amendingPath, target, targetPath, from }
+      records: [],
+      reviewLog: [],
+      events: [],        // { on, text }
+      lastMessage: null,
+      lastError: null,
+    };
+  }
+
+  // ---------- queries ----------
+  const versionsOf = (s, inst) => s.versions.filter(v => v.inst === inst);
+  const liveVersions = (s, inst) => versionsOf(s, inst).filter(v => v.review !== 'rejected');
+
+  // The version that is the instrument's wording on the as-of date, from what the library knows today.
+  function pickVersion(s, inst, asOf) {
+    const live = liveVersions(s, inst);
+    if (!live.length) return null;
+    const started = live.filter(v => v.textFrom <= asOf);
+    const pool = started.length ? started : [live.slice().sort((a, b) => a.textFrom.localeCompare(b.textFrom))[0]];
+    return pool.slice().sort((a, b) => a.textFrom.localeCompare(b.textFrom) || a.n - b.n).pop();
+  }
+
+  function evalDate(spec, asOf) {
+    if (spec.kind === 'fixed') {
+      return asOf >= spec.date
+        ? { status: 'effective', text: `effective since ${fmt(spec.date)}` }
+        : { status: 'not yet effective', text: `not yet effective; effective from ${fmt(spec.date)}` };
+    }
+    return asOf >= spec.latest
+      ? { status: 'effective', text: `effective (latest possible date ${fmt(spec.latest)} has passed)` }
+      : { status: 'not yet effective', text: `not yet effective; expected by ${fmt(spec.latest)} unless ${spec.condition} occurs earlier`, contingent: true };
+  }
+
+  const reviewLabel = v => v.review === 'not yet reviewed' ? `not yet reviewed (added ${fmt(v.addedOn)})` : v.review;
+  const inScope = (jur, sel) => sel === 'ALL' || jur === sel || (sel === 'NY' && jur === 'US');
+
+  // Main resolution: every provision in scope, placed in the answer section it may appear in on the as-of date.
+  function resolve(s) {
+    const { asOf, today } = s;
+    const rows = [];
+    const banners = [];
+    if (asOf > today) banners.push(`Based on texts adopted as of ${fmt(today)}; later changes are not known.`);
+
+    for (const inst of Object.values(s.instruments)) {
+      if (!inScope(inst.jur, s.jurisdiction)) continue;
+      const v = pickVersion(s, inst.id, asOf);
+
+      if (!v) {
+        rows.push({ key: inst.id, section: 'hidden', inst, cite: inst.name, text: '', meta: '', notes: [{ k: 'bad', t: 'Every version is rejected, so nothing from this instrument can be cited.' }] });
+        continue;
+      }
+
+      if (inst.label === 'Draft') {
+        if (inst.finalisedBy) {
+          const fin = s.instruments[inst.finalisedBy];
+          rows.push({ key: inst.id, section: 'hidden', inst, cite: inst.name, text: '', meta: `v${v.n}`,
+            notes: [{ k: 'info', t: `Finalised by ${fin.name}, so it is left out of the proposals section.` }] });
+          continue;
+        }
+        for (const p of v.provisions) rows.push({
+          key: `${inst.id}|${p.path}`, section: 'proposals', inst, versionId: v.id, review: v.review,
+          cite: `${inst.name} ${p.path}`, heading: p.heading, text: p.text,
+          meta: `v${v.n} · ${reviewLabel(v)}`, status: 'proposed, not in force', notes: [] });
+        continue;
+      }
+
+      // Withdrawal of the whole instrument
+      let withdrawn = null; const instNotes = [];
+      if (inst.withdrawnBy) {
+        const by = s.instruments[inst.withdrawnBy.by];
+        const byLive = by && liveVersions(s, by.id).length;
+        if (byLive) {
+          const w = evalDate(inst.withdrawnBy.date, asOf);
+          if (w.status === 'effective') withdrawn = `no longer effective: withdrawn by ${by.name} from ${inst.withdrawnBy.date.kind === 'fixed' ? fmt(inst.withdrawnBy.date.date) : fmt(inst.withdrawnBy.date.latest) + ' (latest possible date)'}`;
+          else if (inst.withdrawnBy.date.kind === 'contingent') instNotes.push({ k: 'warn', t: `Expected to stop applying by ${fmt(inst.withdrawnBy.date.latest)} unless ${inst.withdrawnBy.date.condition} occurs earlier (withdrawn by ${by.name})` });
+          else instNotes.push({ k: 'warn', t: `Stops applying from ${fmt(inst.withdrawnBy.date.date)} (withdrawn by ${by.name})` });
+        }
+      }
+
+      const edp = v.provisions.find(p => p.edp);
+      for (const p of v.provisions) {
+        const notes = instNotes.slice();
+        let cite = `${inst.name} ${p.path}`, text = p.text, meta = `${inst.label} · v${v.n} · ${reviewLabel(v)}`;
+        let versionId = v.id, review = v.review, eff = p.effective || v.defaultEffective;
+
+        // Pending consolidation: an amendment to this provision is in effect, but this version doesn't include it.
+        const pending = s.amendments.find(a => a.target === inst.id && a.targetPath === p.path && a.from <= asOf && !v.amendedBy.includes(a.amending) && pickVersion(s, a.amending, asOf));
+        if (pending) {
+          const am = s.instruments[pending.amending], av = pickVersion(s, am.id, asOf);
+          const ap = av.provisions.find(x => x.path === pending.amendingPath);
+          cite = `${am.name} ${pending.amendingPath}`; text = ap.text; versionId = av.id; review = av.review;
+          eff = ap.effective || av.defaultEffective;
+          meta = `${am.label} · v${av.n} · ${reviewLabel(av)} · stands in for ${inst.name} ${p.path}`;
+          notes.push({ k: 'warn', t: `Amended by ${am.ident} ${pending.amendingPath} from ${fmt(pending.from)}; consolidated text not yet published.` });
+        } else if (v.consolidated) {
+          const changedBy = s.amendments.find(a => a.target === inst.id && a.targetPath === p.path && v.amendedBy.includes(a.amending));
+          notes.push({ k: 'info', t: `Consolidated text, not authentic. Authentic source: ${changedBy ? s.instruments[changedBy.amending].ident + ' ' + changedBy.amendingPath : inst.ident}` });
+        }
+
+        const e = evalDate(eff, asOf);
+        let section, status;
+        if (withdrawn) { section = 'noLonger'; status = withdrawn; }
+        else if (e.status === 'effective') { section = 'law'; status = e.text; }
+        else {
+          section = 'notYet'; status = e.text;
+          if (edp && edp !== p) notes.push({ k: 'info', t: `Its content is not cited. The answer cites ${inst.name} ${edp.path} (${edp.heading}) for the date.` });
+        }
+        if (v.note && p.edp) notes.push({ k: 'info', t: v.note });
+        rows.push({ key: `${inst.id}|${p.path}`, section, inst, versionId, review, cite, heading: p.heading, text, meta, status, notes });
+      }
+    }
+    return { rows, banners };
+  }
+
+  function dailySummary(s) {
+    const items = [];
+    const today = s.today;
+    s.versions.filter(v => v.addedOn === today).forEach(v => items.push({ k: 'info', t: `New version: ${s.instruments[v.inst].name} v${v.n}` }));
+    s.versions.filter(v => v.review === 'not yet reviewed' && v.addedOn <= addDays(today, -14))
+      .forEach(v => items.push({ k: 'warn', t: `Still not yet reviewed after 14+ days: ${s.instruments[v.inst].name} v${v.n} (added ${fmt(v.addedOn)})` }));
+    const rejected = new Set(s.versions.filter(v => v.review === 'rejected').map(v => v.id));
+    s.records.forEach(r => {
+      const hit = r.citations.filter(c => rejected.has(c.versionId));
+      if (hit.length) items.push({ k: 'bad', t: `Answer record #${r.id} (as of ${fmt(r.asOf)}) cited a version that has since been rejected: ${hit.map(c => c.cite).join(', ')}. Follow up with the asker.` });
+    });
+    return items;
+  }
+
+  // ---------- actions (reducer) ----------
+  const fail = (s, err) => ({ ...s, lastError: err, lastMessage: null });
+  const ok = (s, msg) => ({ ...s, lastError: null, lastMessage: msg, events: [...s.events, { on: s.today, text: msg }] });
+  const nextN = (s, inst) => Math.max(0, ...versionsOf(s, inst).map(v => v.n)) + 1;
+
+  function reduce(prev, a) {
+    const s = clone(prev);
+    switch (a.type) {
+      case 'reset': return initialState();
+      case 'setToday': s.today = a.date; return { ...s, lastError: null, lastMessage: `Today is now ${fmt(a.date)}.` };
+      case 'setAsOf': s.asOf = a.date; return { ...s, lastError: null, lastMessage: `As-of date set to ${fmt(a.date)}.` };
+      case 'setJurisdiction': s.jurisdiction = a.jur; return { ...s, lastError: null, lastMessage: `Jurisdiction: ${a.jur}.` };
+
+      case 'geniusFinalRules': {
+        if (a.date > s.today) return fail(s, 'The rules can\'t be published after today. The library only knows about the past.');
+        const fixedAlready = liveVersions(s, 'genius').find(v => v.defaultEffective && v.defaultEffective.kind === 'fixed');
+        if (fixedAlready) return fail(s, 'GENIUS already has a fixed effective date (v' + fixedAlready.n + '). Reject that version first if it\'s wrong.');
+        const base = pickVersion(s, 'genius', '9999-12-31');
+        const date = minDate(addDays(a.date, 120), GENIUS_LATEST);
+        s.versions.push({ ...clone(base), id: 'genius-v' + nextN(s, 'genius'), n: nextN(s, 'genius'), addedOn: s.today, review: 'not yet reviewed',
+          defaultEffective: fixed(date),
+          note: `Text unchanged. Condition met: final implementing regulations issued ${fmt(a.date)}, so the effective date is ${fmt(date)}.` });
+        return ok(s, `Treasury issues the final GENIUS implementing rules (dated ${fmt(a.date)}). GENIUS now has a fixed effective date of ${fmt(date)}${addDays(a.date, 120) >= GENIUS_LATEST ? '. 120 days would fall after 18 Jan 2027, so the latest possible date applies' : ''}.`);
+      }
+
+      case 'micaAmendment': {
+        if (s.instruments['mica-amend']) return fail(s, 'The amending regulation is already in the library.');
+        const eif = addDays(s.today, 20);
+        s.instruments['mica-amend'] = { id: 'mica-amend', name: 'MiCA amending reg (fictional)', ident: 'Regulation (EU) 2026/xxx', jur: 'EU', label: 'Law' };
+        s.versions.push({ id: 'mica-amend-v1', inst: 'mica-amend', n: 1, addedOn: s.today, review: 'not yet reviewed', textFrom: eif,
+          defaultEffective: fixed(eif), consolidated: false, amendedBy: [],
+          provisions: [
+            { path: 'Art. 1(3)', heading: 'Amendment to MiCA Art. 36(1)', text: 'In Article 36, paragraph 1 is replaced by: "Issuers shall maintain a reserve of assets, at least 40% of which is held in deposits."', effective: fixed('2027-03-01') },
+            { path: 'Art. 2', heading: 'Entry into force and application', text: 'Enters into force on the twentieth day after publication. Article 1(3) applies from 1 March 2027.', effective: fixed(eif), edp: true },
+          ] });
+        s.amendments.push({ amending: 'mica-amend', amendingPath: 'Art. 1(3)', target: 'mica', targetPath: 'Art. 36(1)', from: '2027-03-01' });
+        return ok(s, 'The EU publishes a (fictional) regulation that replaces MiCA Art. 36(1) from 1 Mar 2027. No consolidated text exists yet.');
+      }
+
+      case 'micaConsolidation': {
+        if (!s.instruments['mica-amend']) return fail(s, 'There is nothing to consolidate yet. Publish the amending regulation first.');
+        if (liveVersions(s, 'mica').some(v => v.amendedBy.includes('mica-amend'))) return fail(s, 'A consolidated text that includes the amendment is already live.');
+        const base = versionsOf(s, 'mica').find(v => v.id === 'mica-v1');
+        const n = nextN(s, 'mica');
+        const v = { ...clone(base), id: 'mica-v' + n, n, addedOn: s.today, review: 'not yet reviewed', textFrom: '2027-03-01', consolidated: true, amendedBy: ['mica-amend'] };
+        v.provisions.find(p => p.path === 'Art. 36(1)').text = 'Issuers shall maintain a reserve of assets, at least 40% of which is held in deposits.';
+        s.versions.push(v);
+        return ok(s, `The Publications Office publishes a consolidated MiCA (v${n}) that includes the amendment, applying from 1 Mar 2027.`);
+      }
+
+      case 'ebaAdopted': {
+        if (s.instruments['eba-rts'] ) return fail(s, 'The RTS has already been adopted.');
+        const d = addDays(s.today, 20);
+        s.instruments['eba-rts'] = { id: 'eba-rts', name: 'Delegated Reg. on reserve liquidity (fictional)', ident: 'Delegated Regulation (EU) 2027/xxx', jur: 'EU', label: 'Binding rule' };
+        s.versions.push({ id: 'eba-rts-v1', inst: 'eba-rts', n: 1, addedOn: s.today, review: 'not yet reviewed', textFrom: d, defaultEffective: fixed(d), consolidated: false, amendedBy: [],
+          provisions: [ { path: 'Art. 2', heading: 'Minimum share of deposits', text: 'At least 30% of the reserve shall be held as deposits with credit institutions.' },
+                        { path: 'Art. 5', heading: 'Entry into force', text: 'Enters into force on the twentieth day after publication.', effective: fixed(d), edp: true } ] });
+        s.instruments['eba-rts-draft'].finalisedBy = 'eba-rts';
+        return ok(s, `The Commission adopts the RTS as a delegated regulation, effective ${fmt(d)}. The draft is now finalised by it.`);
+      }
+
+      case 'p202Adopted': {
+        if (s.instruments['p202']) return fail(s, 'Part 202 has already been adopted.');
+        s.instruments['p202'] = { id: 'p202', name: '23 NYCRR Part 202', ident: '23 NYCRR 202', jur: 'NY', label: 'Binding rule' };
+        s.versions.push({ id: 'p202f-v1', inst: 'p202', n: 1, addedOn: s.today, review: 'not yet reviewed', textFrom: s.today,
+          defaultEffective: contingent(P202_COND, GENIUS_LATEST), consolidated: false, amendedBy: [],
+          provisions: [ { path: '§ 202.4(a)', heading: 'Reserve requirements', text: 'A licensed issuer shall maintain reserves at least equal to outstanding stablecoins.' },
+                        { path: '§ 202.10', heading: 'Effective date', text: 'This Part takes effect on the effective date of the GENIUS Act.', effective: fixed(s.today), edp: true } ] });
+        s.instruments['p202-draft'].finalisedBy = 'p202';
+        s.instruments['nydfs-letter'].withdrawnBy = { by: 'p202', date: contingent(P202_COND, GENIUS_LATEST) };
+        return ok(s, 'NYDFS adopts final Part 202. It takes effect on the GENIUS effective date and withdraws the 2022 Industry Letter on that same date.');
+      }
+
+      case 'review':
+      case 'reject': {
+        const v = s.versions.find(x => x.id === a.versionId);
+        if (!v) return fail(s, 'Choose a version first.');
+        const name = `${s.instruments[v.inst].name} v${v.n}`;
+        if (v.review === 'rejected') return fail(s, `${name} is rejected. A rejected version can't be reviewed or rejected again.`);
+        if (a.type === 'review') {
+          if (v.review === 'reviewed') return fail(s, `${name} has already been reviewed.`);
+          v.review = 'reviewed';
+          s.reviewLog.push({ on: s.today, who: 'Reviewer', what: 'reviewed', version: v.id });
+          return ok(s, `Reviewer marks ${name} as reviewed.`);
+        }
+        if (!a.reason) return fail(s, 'A rejection needs a reason.');
+        v.review = 'rejected';
+        s.reviewLog.push({ on: s.today, who: 'Reviewer', what: 'rejected', why: a.reason, version: v.id });
+        const fallback = liveVersions(s, v.inst).length ? 'The previous version applies again.' : 'No earlier version exists, so the instrument drops out.';
+        return ok(s, `Reviewer rejects ${name} ("${a.reason}"). ${fallback}`);
+      }
+
+      case 'saveRecord': {
+        const { rows } = resolve(s);
+        const citations = rows.filter(r => ['law', 'notYet', 'proposals'].includes(r.section))
+          .map(r => ({ cite: r.cite, versionId: r.versionId, reviewAtTime: r.review, section: r.section, status: r.status }));
+        const id = s.records.length + 1;
+        s.records.push(Object.freeze({ id, askedOn: s.today, asOf: s.asOf, jurisdiction: s.jurisdiction, citations }));
+        return ok(s, `Answer record #${id} saved (as of ${fmt(s.asOf)}, ${citations.length} citations). It will never change.`);
+      }
+    }
+    return fail(s, 'Unknown action ' + a.type);
+  }
+
+  return { initialState, reduce, resolve, dailySummary, fmt, addDays, reviewLabel };
+})();
+</script>
+
+<!-- ============================================================
+     PAGE SHELL: throwaway
+     ============================================================ -->
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const { fmt } = PointInTime;
+
+let state = PointInTime.initialState();
+let prevRows = null;
+let changed = {};
+let tab = 'free';
+let stepIdx = 0;
+
+const SCENARIOS = [
+  { id: 's1', title: '1 · GENIUS contingent date',
+    desc: 'GENIUS takes effect on 18 Jan 2027 at the latest, or earlier if the final rules are issued sooner. Move the as-of date and watch Sec. 3(a) move from "expected by" to effective. Sec. 3(b) has its own date (Jul 2028) and stays behind. Note that not-yet-effective provisions are never cited for what they say, only for their date (through Sec. 20).',
+    steps: [
+      ['Show US federal only', { type: 'setJurisdiction', jur: 'US' }],
+      ['As of 1 Dec 2026 (future: watch the caveat banner)', { type: 'setAsOf', date: '2026-12-01' }],
+      ['As of 1 Feb 2027 (latest possible date has passed)', { type: 'setAsOf', date: '2027-02-01' }],
+      ['As of 1 Jan 2028 (Sec. 3(b) still has its own later date)', { type: 'setAsOf', date: '2028-01-01' }],
+      ['As of 1 Aug 2028 (all effective)', { type: 'setAsOf', date: '2028-08-01' }],
+    ] },
+  { id: 's2', title: '2 · Condition met (too late to matter)',
+    desc: 'Treasury issues the final rules today. 120 days from today falls after 18 Jan 2027, so the fixed date is simply the latest one. A new GENIUS version appears with unchanged text, marked "not yet reviewed". Wait: is that a Version, if the text did not change? (Open question 1.)',
+    steps: [
+      ['Show US federal only', { type: 'setJurisdiction', jur: 'US' }],
+      ['As of 1 Dec 2026', { type: 'setAsOf', date: '2026-12-01' }],
+      ['Treasury issues final GENIUS rules today', { type: 'geniusFinalRules', date: '2026-11-27' }],
+      ['Reviewer reviews GENIUS v2', { type: 'review', versionId: 'genius-v2' }],
+    ] },
+  { id: 's3', title: '3 · Reject a live version',
+    desc: 'Suppose the library learns late that the final rules were dated 1 Aug 2026, which would make GENIUS effective on 29 Nov 2026. An answer is recorded on that basis. Then a Reviewer finds the date was misread and rejects the version. The previous version applies again, the record stays unchanged, and the daily summary flags it.',
+    steps: [
+      ['Show US federal only', { type: 'setJurisdiction', jur: 'US' }],
+      ['Final rules dated 1 Aug 2026 arrive', { type: 'geniusFinalRules', date: '2026-08-01' }],
+      ['As of 15 Dec 2026: GENIUS now effective', { type: 'setAsOf', date: '2026-12-15' }],
+      ['Save an answer record', { type: 'saveRecord' }],
+      ['Reviewer rejects GENIUS v2 ("date misread")', { type: 'reject', versionId: 'genius-v2', reason: 'Publication date misread' }],
+      ['Try to review the rejected version (should fail)', { type: 'review', versionId: 'genius-v2' }],
+    ] },
+  { id: 's4', title: '4 · MiCA pending consolidation',
+    desc: 'An amending regulation replaces Art. 36(1) from 1 Mar 2027, before any consolidated text exists. After that date, Art. 36(1) must be cited from the amending act, not from the outdated consolidated text. When the consolidation arrives it takes over. If a Reviewer rejects the consolidation, Art. 36(1) goes back to pending.',
+    steps: [
+      ['Show EU only', { type: 'setJurisdiction', jur: 'EU' }],
+      ['EU publishes the amending regulation', { type: 'micaAmendment' }],
+      ['As of 1 Feb 2027 (amendment not yet applying)', { type: 'setAsOf', date: '2027-02-01' }],
+      ['As of 1 Apr 2027 (pending consolidation)', { type: 'setAsOf', date: '2027-04-01' }],
+      ['Consolidated MiCA published', { type: 'micaConsolidation' }],
+      ['Reviewer rejects the consolidation', { type: 'reject', versionId: 'mica-v2', reason: 'Consolidation dropped Art. 59' }],
+    ] },
+  { id: 's5', title: '5 · NYDFS letter withdrawn by Part 202',
+    desc: 'The 2022 Industry Letter is effective and Part 202 is only proposed. NYDFS then adopts Part 202, tied to the GENIUS date, and that withdraws the letter. Then GENIUS gets an earlier fixed date (the late-arriving rules from scenario 3). Wait: Part 202 and the withdrawal are still "expected by 18 Jan 2027". For the window between the two dates, New York and US federal disagree (open question 2).',
+    steps: [
+      ['Show New York (brings in US federal)', { type: 'setJurisdiction', jur: 'NY' }],
+      ['As of 1 Feb 2027', { type: 'setAsOf', date: '2027-02-01' }],
+      ['NYDFS adopts final Part 202', { type: 'p202Adopted' }],
+      ['As of 1 Jan 2027 (letter still effective, withdrawal expected)', { type: 'setAsOf', date: '2027-01-01' }],
+      ['GENIUS final rules dated 1 Aug 2026 arrive', { type: 'geniusFinalRules', date: '2026-08-01' }],
+      ['As of 15 Dec 2026: GENIUS effective, but Part 202?', { type: 'setAsOf', date: '2026-12-15' }],
+    ] },
+  { id: 's6', title: '6 · Draft finalised',
+    desc: 'The EBA draft RTS appears only in "Proposed, not in force". Once the Commission adopts it, the draft leaves the proposals section and the delegated regulation appears as a Binding rule. It is not yet effective, then effective.',
+    steps: [
+      ['Show EU only', { type: 'setJurisdiction', jur: 'EU' }],
+      ['Commission adopts the RTS', { type: 'ebaAdopted' }],
+      ['As of 1 Jan 2027 (in effect)', { type: 'setAsOf', date: '2027-01-01' }],
+    ] },
+  { id: 's7', title: '7 · Unreviewed backlog',
+    desc: 'New versions go live straight away. If no Reviewer acts, the "not yet reviewed" label never expires. After 14 days the version shows up in the daily summary.',
+    steps: [
+      ['EU publishes the amending regulation', { type: 'micaAmendment' }],
+      ['Two weeks pass', { type: 'setToday', date: '2026-12-11' }],
+      ['As of today (11 Dec 2026)', { type: 'setAsOf', date: '2026-12-11' }],
+    ] },
+];
+
+function dispatch(action) {
+  const before = PointInTime.resolve(state).rows;
+  state = PointInTime.reduce(state, action);
+  const after = PointInTime.resolve(state).rows;
+  changed = {};
+  const prev = Object.fromEntries(before.map(r => [r.key, r]));
+  for (const r of after) {
+    const p = prev[r.key];
+    if (!p) { changed[r.key] = 'new'; continue; }
+    const diffs = [];
+    if (p.section !== r.section) diffs.push(`moved from "${SECTION_NAMES[p.section]}"`);
+    else if (p.status !== r.status) diffs.push(`status was "${p.status}"`);
+    if (p.cite !== r.cite) diffs.push(`was cited as ${p.cite}`);
+    if (p.meta !== r.meta && p.cite === r.cite) diffs.push(`was ${p.meta}`);
+    if (diffs.length) changed[r.key] = diffs.join('; ');
+  }
+  render();
+}
+
+const SECTION_NAMES = {
+  law: 'What the law says',
+  notYet: 'Not yet effective',
+  noLonger: 'No longer effective',
+  proposals: 'Proposed, not in force',
+  hidden: 'Not shown in answers',
+};
+
+function labelClass(l) { return 'lab-' + l.split(' ')[0]; }
+function reviewClass(r) { return r === 'reviewed' ? 'rv-reviewed' : r === 'rejected' ? 'rv-rejected' : 'rv-not'; }
+
+function render() {
+  $('today').value = state.today;
+  $('asof').value = state.asOf;
+  $('jur').value = state.jurisdiction;
+
+  // As-of quick buttons
+  const quick = [['Today', state.today], ['1 Dec 26', '2026-12-01'], ['1 Feb 27', '2027-02-01'], ['1 Apr 27', '2027-04-01'], ['1 Jan 28', '2028-01-01'], ['1 Aug 28', '2028-08-01']];
+  $('asofQuick').innerHTML = quick.map(([l, d]) => `<button class="small" data-asof="${d}">${l}</button>`).join('');
+
+  // Tabs
+  $('tabs').innerHTML = [['free', 'Free play'], ...SCENARIOS.map(s => [s.id, s.title])]
+    .map(([id, t]) => `<button class="${tab === id ? 'on' : ''}" data-tab="${id}">${esc(t)}</button>`).join('');
+
+  // Panel
+  if (tab === 'free') {
+    const versionOpts = state.versions.map(v => `<option value="${v.id}">${esc(state.instruments[v.inst].name)} v${v.n} · ${esc(v.review)}</option>`).join('');
+    $('panel').innerHTML = `
+      <h3 style="margin-top:0">Events in the world</h3>
+      <div class="actions">
+        <div class="row-inline"><button data-act="genius">Treasury issues final GENIUS rules, dated</button><input type="date" id="geniusDate" value="${state.today}"></div>
+        <button data-act="micaAmendment">EU publishes a regulation amending MiCA Art. 36(1)</button>
+        <button data-act="micaConsolidation">Consolidated MiCA including the amendment is published</button>
+        <button data-act="ebaAdopted">Commission adopts the EBA draft RTS</button>
+        <button data-act="p202Adopted">NYDFS adopts final Part 202</button>
+      </div>
+      <h3>Reviewer</h3>
+      <div class="row-inline"><select id="ver" style="flex:1">${versionOpts}</select></div>
+      <div class="row-inline"><button data-act="review">Mark reviewed</button><input type="text" id="reason" placeholder="Reason for rejection" style="flex:1"><button data-act="reject">Reject</button></div>
+      <h3>Asker</h3>
+      <div class="actions"><button data-act="saveRecord">Save an answer record for this as-of date</button>
+      <button data-act="reset">Reset everything</button></div>`;
+  } else {
+    const sc = SCENARIOS.find(s => s.id === tab);
+    $('panel').innerHTML = `<div class="desc">${esc(sc.desc)}</div>
+      <div class="steps">${sc.steps.map(([l], i) => `<button data-step="${i}" class="${i < stepIdx ? 'done' : i === stepIdx ? 'next' : ''}">${i + 1}. ${esc(l)}</button>`).join('')}</div>
+      <button class="small" data-restart="1">Restart scenario</button>`;
+  }
+
+  $('msg').innerHTML = state.lastError ? `<div class="msg err">${esc(state.lastError)}</div>` : state.lastMessage ? `<div class="msg">${esc(state.lastMessage)}</div>` : '';
+
+  // Answer
+  const { rows, banners } = PointInTime.resolve(state);
+  $('banners').innerHTML = `<h2>What the agent may cite as of ${fmt(state.asOf)}</h2>` + banners.map(b => `<div class="banner">${esc(b)}</div>`).join('');
+  $('answer').innerHTML = Object.keys(SECTION_NAMES).map(sec => {
+    const rs = rows.filter(r => r.section === sec);
+    if (!rs.length && sec === 'hidden') return '';
+    return `<div class="sec"><div class="sec-title">${SECTION_NAMES[sec]} <span class="count">${rs.length}</span></div>
+      ${rs.length ? rs.map(r => `
+        <div class="item ${changed[r.key] ? 'changed' : ''}">
+          <div><span class="cite">${esc(r.cite)}</span> ${r.heading ? `<span class="meta">· ${esc(r.heading)}</span>` : ''}
+            <span class="tag ${labelClass(r.inst.label)}" style="margin-left:6px">${esc(r.inst.label)}</span>
+            <span class="tag">${esc(r.inst.jur)}</span>
+            ${r.review ? `<span class="tag ${reviewClass(r.review)}">${esc(r.review)}</span>` : ''}</div>
+          ${r.status ? `<div class="meta"><b>${esc(r.status)}</b></div>` : ''}
+          ${r.meta ? `<div class="meta">${esc(r.meta)}</div>` : ''}
+          ${r.text ? `<div class="text">“${esc(r.text)}”</div>` : ''}
+          ${r.notes.length ? `<ul class="notes">${r.notes.map(n => `<li class="n-${n.k}">${esc(n.t)}</li>`).join('')}</ul>` : ''}
+          ${changed[r.key] ? `<div class="what-changed">Just changed: ${esc(changed[r.key] === 'new' ? 'new in this view' : changed[r.key])}</div>` : ''}
+        </div>`).join('') : '<div class="empty">Nothing here.</div>'}
+    </div>`;
+  }).join('');
+
+  // Library
+  $('library').innerHTML = `<table><tr><th>Instrument</th><th>Label</th><th>Ver.</th><th>Added</th><th>Text from</th><th>Default effective</th><th>Review</th><th>Links</th></tr>
+    ${state.versions.map(v => {
+      const i = state.instruments[v.inst];
+      const de = v.defaultEffective ? (v.defaultEffective.kind === 'fixed' ? fmt(v.defaultEffective.date) : `contingent, latest ${fmt(v.defaultEffective.latest)}`) : 'n/a (draft)';
+      const links = [i.finalisedBy && `finalised by ${state.instruments[i.finalisedBy].name}`, i.withdrawnBy && `withdrawn by ${state.instruments[i.withdrawnBy.by].name}`, v.consolidated && 'consolidated', v.amendedBy.length && `includes ${v.amendedBy.map(x => state.instruments[x].ident).join(', ')}`].filter(Boolean).join('; ');
+      return `<tr class="${v.review === 'rejected' ? 'rejected' : ''}"><td>${esc(i.name)} <span class="meta">${esc(i.jur)}</span></td><td>${esc(i.label)}</td><td>v${v.n}</td><td>${fmt(v.addedOn)}</td><td>${fmt(v.textFrom)}</td><td>${de}</td><td><span class="tag ${reviewClass(v.review)}">${esc(v.review)}</span></td><td class="meta">${esc(links)}</td></tr>`;
+    }).join('')}</table>
+    ${state.reviewLog.length ? `<h3>Review log</h3>${state.reviewLog.map(l => `<div class="meta">${fmt(l.on)} · ${l.who} ${l.what} ${esc(l.version)}${l.why ? ` · "${esc(l.why)}"` : ''}</div>`).join('')}` : ''}`;
+
+  // Summary
+  const sum = PointInTime.dailySummary(state);
+  $('summary').innerHTML = `<div class="meta" style="margin-bottom:6px">For ${fmt(state.today)}</div>` + (sum.length ? `<ul class="notes">${sum.map(n => `<li class="n-${n.k}">${esc(n.t)}</li>`).join('')}</ul>` : '<div class="empty">Nothing to report.</div>');
+
+  // Records
+  $('records').innerHTML = state.records.length ? state.records.map(r => `
+    <div class="item"><div class="cite">#${r.id} · asked ${fmt(r.askedOn)} · as of ${fmt(r.asOf)}</div>
+      <ul class="notes">${r.citations.map(c => `<li class="n-info">${esc(c.cite)} · ${esc(c.versionId)} · ${esc(c.reviewAtTime)} · ${esc(c.status)}</li>`).join('')}</ul></div>`).join('')
+    : '<div class="empty">None yet. Use "Save an answer record" (free play or scenario 3).</div>';
+}
+
+// ---- wiring ----
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.asof) return dispatch({ type: 'setAsOf', date: t.dataset.asof });
+  if (t.dataset.tab) {
+    tab = t.dataset.tab; stepIdx = 0; changed = {};
+    if (tab !== 'free') { state = PointInTime.initialState(); state.lastMessage = 'Scenario started from the initial library.'; }
+    return render();
+  }
+  if (t.dataset.restart) { state = PointInTime.initialState(); stepIdx = 0; changed = {}; return render(); }
+  if (t.dataset.step !== undefined) {
+    const sc = SCENARIOS.find(s => s.id === tab); const i = +t.dataset.step;
+    stepIdx = Math.max(stepIdx, i + 1);
+    return dispatch(sc.steps[i][1]);
+  }
+  if (t.id === 'plus7') return dispatch({ type: 'setToday', date: PointInTime.addDays(state.today, 7) });
+  if (t.id === 'plus30') return dispatch({ type: 'setToday', date: PointInTime.addDays(state.today, 30) });
+  const act = t.dataset.act; if (!act) return;
+  if (act === 'genius') return dispatch({ type: 'geniusFinalRules', date: $('geniusDate').value });
+  if (act === 'review' || act === 'reject') return dispatch({ type: act, versionId: $('ver').value, reason: $('reason').value.trim() });
+  dispatch({ type: act });
+});
+$('today').addEventListener('change', e => e.target.value && dispatch({ type: 'setToday', date: e.target.value }));
+$('asof').addEventListener('change', e => e.target.value && dispatch({ type: 'setAsOf', date: e.target.value }));
+$('jur').addEventListener('change', e => dispatch({ type: 'setJurisdiction', jur: e.target.value }));
+
+render();
+</script>
+</body>
+</html>
