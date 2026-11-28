@@ -126,7 +126,7 @@ Not adopted: no workflow engine (Temporal) in this project.
 
 | Category | Technology | Notes |
 |----------|-----------|-------|
-| Framework | JUnit 5 (Jupiter) | Via `spring-boot-starter-test` |
+| Framework | JUnit Jupiter 6 (6.1.3, Boot-managed) | Via `spring-boot-starter-test` |
 | Assertions | AssertJ | **Exclusive** — no JUnit assertions |
 | Mocking | Mockito (BDD) | `given().willReturn()` — never `when().thenReturn()` |
 | HTTP Mocking | WireMock Standalone | `org.wiremock:wiremock-standalone` |

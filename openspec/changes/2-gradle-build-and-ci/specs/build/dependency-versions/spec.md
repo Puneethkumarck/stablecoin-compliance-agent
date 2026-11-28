@@ -7,11 +7,11 @@ Makes builds reproducible by pinning every dependency version in one place, and 
 ## ADDED Requirements
 
 ### Requirement: Versions are pinned in one catalog
-Every external dependency and build plugin version SHALL be pinned exactly, either in the version catalog or by a BOM whose own version is pinned there. Build files SHALL NOT declare versions inline. The build tool version SHALL also be pinned.
+Every external dependency and build plugin version SHALL be pinned exactly, in the version catalog or by a BOM pinned there. Build files SHALL NOT declare versions inline, except settings plugins, which cannot read the catalog: they are pinned exactly in the settings file and recorded in PRD §9. The build tool version SHALL also be pinned.
 
 #### Scenario: No inline versions
 - **WHEN** the build files are inspected
-- **THEN** every dependency and plugin version comes from the version catalog or from a BOM pinned in it, and none is a dynamic or range version
+- **THEN** every dependency and plugin version comes from the version catalog or from a BOM pinned in it, apart from settings plugins pinned exactly in the settings file, and none is a dynamic or range version
 
 #### Scenario: Same build tool everywhere
 - **WHEN** the build runs on a developer machine or in CI
