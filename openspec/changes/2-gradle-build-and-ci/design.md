@@ -62,6 +62,18 @@ The TestKit fixtures (D8) copy the real `gradle/libs.versions.toml` into each fi
 
 *Alternatives:* `buildSrc` works the same way but invalidates the whole build on any change, and is being deprecated in favour of included builds. A root `subprojects {}` block, as in `project-structure.md` §1, cannot be tested with Gradle TestKit and mixes concerns. This departs from the `project-structure.md` snippet in form only; the effect is the same.
 
+### D1a. Each deployable is a folder with an app module and an -api module
+Decided by the owner on 2026-11-28, during review of #26. The layout is:
+```
+ingester/   ingester-app/  (:ingester:ingester-app, Spring Boot)   ingester-api/  (:ingester:ingester-api)
+answering/  answering-app/ (:answering:answering-app, Spring Boot) answering-api/ (:answering:answering-api)
+```
+- **Why:** each deployable is self-contained, which helps with ownership, CI path filters and a Dockerfile per deployable (#3). It also makes the one cross-folder dependency, `answering-app` → `ingester-api`, obvious.
+- **Names:** the `-api` modules keep their deployable in the name, never just `api`. Two projects with the same name and group share Maven coordinates, and Gradle would merge them.
+- **Parent folders:** `ingester` and `answering` are plain container projects with no build file.
+- **Missing folders:** `settings.gradle.kts` fails when an included module has no `build.gradle.kts`, because Gradle otherwise configures a missing folder as an empty project that builds green.
+- **ADR 0019** names four modules and two deployables. The deployable modules are now `ingester-app` and `answering-app` inside the deployable folders, which keeps the ADR's meaning, so the ADR is unchanged.
+
 ### D2. Module rules are a per-module task in `check`, driven by one rule table
 `sca.module-rules` registers a `verifyModuleRules` task in each module, and that module's `check` depends on it. Running the check inside each module, rather than once from the root, keeps it compatible with the configuration cache: the task's inputs are the module's own declared project dependencies, captured when the module is configured, and providers over `incoming.resolutionResult.rootComponent` of its classpaths. The task never reaches into another project's model at execution time. A root-level task would either run before the subprojects are configured and see nothing, or read other projects at execution time, which the configuration cache forbids. The rule table holds the three rules from the spec: `ingester` must not depend on `answering` or `answering-api`, the `-api` modules must not depend on each other, and the `-api` modules must not depend on Spring Boot. The task checks two things:
 

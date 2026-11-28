@@ -5,8 +5,8 @@ plugins {
 }
 
 dependencies {
-    implementation(project(":ingester-api"))
-    implementation(project(":answering-api"))
+    implementation(project(":answering:answering-api"))
+    implementation(project(":ingester:ingester-api"))
     implementation("org.springframework.boot:spring-boot-starter")
 
     testImplementation(libs.archunit)

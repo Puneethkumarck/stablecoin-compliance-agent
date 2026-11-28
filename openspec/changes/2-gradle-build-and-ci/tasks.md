@@ -112,6 +112,7 @@ Test tiers used below:
 
   Then create the module with `implementation` on both `-api` modules, `spring-boot-starter`, the `evaluationTest` suite enabled and `AnsweringApplication`. Verify that `./gradlew :answering:build` passes and `./gradlew evaluationTest` succeeds with no tests and no API key.
 - [x] 6.4 Confirm the acceptance criterion on a real module by hand: temporarily add `implementation(project(":answering-api"))` to `ingester`, and check that `./gradlew build` fails and names the dependency. Then revert it. Verify that the working tree is clean afterwards.
+- [x] 6.5 Following the owner's review on #26, move to one folder per deployable: `ingester/{ingester-app,ingester-api}` and `answering/{answering-app,answering-api}` (design D1a). Update the module-rules table and its functional tests to the nested paths, add `shouldFailWhenIngesterApiDependsOnAnsweringApp`, and make settings fail on a missing module folder. Update `system-design.md` §5, `project-structure.md` and `CLAUDE.md`. Verify that `./gradlew build` runs each app module's `test` and `integrationTest`, and that hiding a module folder fails the build and names the module.
 
 ## 7. CI workflows
 

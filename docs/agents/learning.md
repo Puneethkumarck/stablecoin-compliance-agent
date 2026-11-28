@@ -22,6 +22,8 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Run the build-logic tests without `-q`, or check that `compileKotlin` succeeded, before reading the test-result XML.** When the plugin fails to compile, the old XML stays on disk and looks like a fresh run. (2026-11-28, #26)
 - **Give every gate a test for the empty case.** The JaCoCo gate passed a module with code and no tests, because JaCoCo skips verification without execution data. Only `shouldFailCheckWhenCodeHasNoTests` caught it. (2026-11-28, #2)
 
+- **Check the test counts, not just `BUILD SUCCESSFUL`, after moving modules.** Gradle configures a missing module folder as an empty project, so a build with the app modules gone still passed. `settings.gradle.kts` now fails on a missing folder. (2026-11-28, #26)
+
 ## Versions and dependencies
 
 - **Spring Boot 4.2 manages JUnit 6, so pick the JUnit 6 variant of test libraries,** for example `archunit-junit6`. Check `spring-boot-dependencies-<version>.pom` before choosing a JUnit 5 artifact. (2026-11-28, #2)
@@ -41,6 +43,8 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Quote any `openspec/config.yaml` rule that contains `#`.** Unquoted, the `#` starts a YAML comment, so the rule reaches agents cut short. The first proposal rule reads only ``Start with a link to the ticket (`Implements``. (2026-11-28, #2)
 
 ## Local environment
+
+- **The repository lives under `~/Documents`, which iCloud Drive syncs, with "optimize storage" on.** During a `git mv` restructure, it renamed the moved folders to `ingester 2/` and `answering 2/` at the repo root. After moving folders, run `ls` and look for `<name> 2` copies, and compare their contents with `git show HEAD:<path>` before moving them back. Better still, keep the clone outside iCloud-synced folders. (2026-11-28, #26)
 
 - **Docker runs on OrbStack, which may be stopped.** Check `docker info`. Start it with `orb start`, which can report a timeout while the daemon still comes up. (2026-11-28, #2)
 - **The shell exports `*_API_KEY` variables.** For a "needs no API key" check, unset them first: `env $(env | grep _API_KEY | cut -d= -f1 | sed 's/^/-u /') ./gradlew evaluationTest`. (2026-11-28, #2)
