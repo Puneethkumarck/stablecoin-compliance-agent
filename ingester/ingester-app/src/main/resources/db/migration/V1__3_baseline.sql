@@ -1,0 +1,1 @@
+-- The ingester's schema is owned by Flyway. This baseline creates nothing; the first tables arrive with #5 (design D14).

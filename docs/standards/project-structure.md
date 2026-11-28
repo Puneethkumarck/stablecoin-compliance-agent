@@ -71,7 +71,7 @@ The plugins read versions from `gradle/libs.versions.toml`. Their behaviour is t
 ### Deployable App Module `build.gradle.kts`
 
 The template below is for one deployable. The two differ in their dependencies:
-- **`ingester-app`:** Tika and PDFBox for parsing, ShedLock, Spring Kafka and the namastack outbox starter (producer side), the object storage client. It has no web API, no pgvector and makes no Claude calls.
+- **`ingester-app`:** Tika and PDFBox for parsing, ShedLock, Spring Kafka and the namastack outbox starter (producer side), the object storage client. It has no web API, no pgvector and makes no Claude calls. It has Spring MVC and actuator only to serve health on a management port; it serves no application port (`server.port: -1`).
 - **`answering-app`:** the Anthropic model starter, pgvector, `ingester-api`, Spring Kafka (consumer side), Spring Session JDBC, Spring Security for login. It has no Tika or PDFBox.
 
 Both reach the self-hosted embedding model through an `EmbeddingPort` ([ADR 0021](../adr/0021-self-hosted-embedding-model.md)).
@@ -87,13 +87,14 @@ dependencies {
     implementation(project(":{service-name}:{service-name}-api"))
 
     // Spring Boot starters
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
 
-    implementation("org.flywaydb:flyway-core")
+    // Boot 4 auto-configures Flyway only through its starter; flyway-core alone no longer triggers it
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
 
@@ -110,8 +111,11 @@ dependencies {
     implementation(libs.mapstruct)
     annotationProcessor(libs.mapstruct.processor)
 
-    // Test fixtures
+    // Test fixtures: the shared Testcontainers setup (testing-standards.md §8)
     testFixturesApi(testFixtures(project(":{service-name}:{service-name}-api")))
+    testFixturesApi("org.springframework.boot:spring-boot-starter-test")
+    testFixturesApi("org.testcontainers:testcontainers-postgresql")
+    testFixturesApi("org.testcontainers:testcontainers-kafka")
     testFixturesImplementation("org.assertj:assertj-core")
     testFixturesImplementation("org.mockito:mockito-core")
 
@@ -130,13 +134,14 @@ Each deployable has these source sets for its test tiers. Directories are kebab-
 │   ├── java/                          # Production code
 │   └── resources/
 │       ├── application.yml            # Base config
-│       ├── application-test.yml       # Test profile (WireMock URLs, fast intervals)
 │       └── db/migration/              # Flyway: V{N}__{TICKET}_{description}.sql
 ├── test/
 │   ├── java/                          # Unit tests (Mockito, no Spring context)
 │   └── resources/
 ├── testFixtures/
-│   └── java/                          # Shared fixtures, stubs, base test classes
+│   ├── java/                          # Shared fixtures, stubs, base test classes
+│   └── resources/
+│       └── application-test.yml       # Test profile, shared by the integration and business tiers
 ├── integration-test/
 │   └── java/                          # Integration tests (Spring context, DB, WireMock)
 ├── business-test/
@@ -405,4 +410,6 @@ Flyway migration?
 V{sequential}__{TICKET}_{description}.sql
 ```
 
-Example: `V1__SCA-12_create_question_table.sql`
+`{TICKET}` is the GitHub issue number of the ticket that adds the migration, and the description is lower-case snake_case. A unit test in each deployable (`MigrationNamingTest`) fails the build on any other name.
+
+Example: `V1__3_enable_vector_extension.sql`

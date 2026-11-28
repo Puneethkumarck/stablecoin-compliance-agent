@@ -156,7 +156,7 @@ A new job, `compose-smoke` (stable name), in `ci.yml`, runs on push and pull req
    - Each role connects to its own database and is refused by the other's, using `psql` inside the `postgres` container over TCP with the correct password, so a refusal can only be a privilege refusal.
    - `pg_extension` in `answering` holds `vector`.
    - The broker's `auto.create.topics.enable` is `false`, and `offsets.topic.replication.factor` and `transaction.state.log.replication.factor` are `1`, read with `/opt/kafka/bin/kafka-configs.sh --describe --all`.
-   - The ingester's container has no published ports. `docker compose port ingester 8081` exits non-zero when there is no mapping, and the script treats that as a pass.
+   - The ingester's container has no published ports. For an exposed but unpublished port, `docker compose port ingester 8081` prints `invalid IP:0` and exits 0 on Compose v5 (found at apply), and exits non-zero on others; the script passes either, and also reads the container's port bindings with `docker inspect`.
    - Each deployable container's environment holds `EMBEDDING_BASE_URL` pointing at the `embedding` service.
    - The ingester's health is reachable from the `answering` container over the Compose network, and a request to `localhost:8080` inside the ingester container is refused.
    - `pg_stat_activity` shows the ingester's connections in `ingester` as role `ingester`, and Answering's in `answering` as role `answering`. This proves that Compose's overrides took effect.

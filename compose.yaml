@@ -1,0 +1,132 @@
+# The whole local system: `docker compose up` from the repository root (README.md, design D1).
+# Host ports are bound to 127.0.0.1 only. The ingester publishes no port (ADR 0019).
+name: stablecoin-agent
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg19
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      INGESTER_DB_PASSWORD: ${INGESTER_DB_PASSWORD:-ingester}
+      ANSWERING_DB_PASSWORD: ${ANSWERING_DB_PASSWORD:-answering}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./docker/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      # Over TCP: the server that runs the init script listens only on the Unix socket, so TCP
+      # answers only once the init script has finished and the real server is up (design D2).
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "answering", "-d", "answering"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  kafka:
+    image: apache/kafka:4.4.0
+    # Setting any KAFKA_* variable replaces the image's built-in single-node config, so all of it is set here (design D1).
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,HOST://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      # In the named volume, so a restart keeps topics and offsets.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # Every topic exists only because the side that writes to it created it.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      - "127.0.0.1:9094:9094"
+    healthcheck:
+      # The Kafka scripts are not on PATH.
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+
+  embedding:
+    # Hugging Face text-embeddings-inference with a placeholder model until E6 chooses the real one (ADR 0021, design D6).
+    # The image is amd64 only; on Apple Silicon it runs under emulation.
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.0
+    platform: linux/amd64
+    environment:
+      MODEL_ID: ${EMBEDDING_MODEL_ID:-BAAI/bge-small-en-v1.5}
+      REVISION: ${EMBEDDING_MODEL_REVISION:-5c38ec7c405ec4b44b94cc5a9bb96e735b38267a}
+    volumes:
+      - embedding-models:/data
+    ports:
+      - "127.0.0.1:8090:80"
+    healthcheck:
+      # /health answers only once the model is downloaded and loaded.
+      test: ["CMD", "curl", "-fsS", "http://localhost:80/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      # Long enough for a cold model download on CI.
+      start_period: 300s
+
+  ingester:
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+      args:
+        MODULE: ingester/ingester-app
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/ingester
+      DB_USERNAME: ingester
+      DB_PASSWORD: ${INGESTER_DB_PASSWORD:-ingester}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EMBEDDING_BASE_URL: http://embedding:80
+    depends_on: &infrastructure
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      embedding:
+        condition: service_healthy
+    # The management port only, on the Compose network; nothing is published to the host (ADR 0019, design D9).
+    expose:
+      - "8081"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  answering:
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+      args:
+        MODULE: answering/answering-app
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/answering
+      DB_USERNAME: answering
+      DB_PASSWORD: ${ANSWERING_DB_PASSWORD:-answering}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EMBEDDING_BASE_URL: http://embedding:80
+    depends_on: *infrastructure
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+volumes:
+  postgres-data:
+  kafka-data:
+  embedding-models:

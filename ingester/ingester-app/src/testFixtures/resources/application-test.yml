@@ -1,0 +1,12 @@
+# The test profile, shared by the integration and business tiers (design D13).
+spring:
+  datasource:
+    hikari:
+      # Many cached contexts share one PostgreSQL container; keep each pool small.
+      maximum-pool-size: 4
+      minimum-idle: 1
+
+# A free management port, read with @LocalManagementPort; server.port stays -1 (design D9).
+management:
+  server:
+    port: 0

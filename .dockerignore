@@ -1,0 +1,7 @@
+# The build context is the repository root (docker/app.Dockerfile). Patterns are root-relative,
+# so nested folders need **/.
+.git
+**/build
+**/.gradle
+**/node_modules
+prototypes

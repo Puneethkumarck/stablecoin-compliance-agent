@@ -23,6 +23,7 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Give every gate a test for the empty case.** The JaCoCo gate passed a module with code and no tests, because JaCoCo skips verification without execution data. Only `shouldFailCheckWhenCodeHasNoTests` caught it. (2026-11-28, #2)
 
 - **Check the test counts, not just `BUILD SUCCESSFUL`, after moving modules.** Gradle configures a missing module folder as an empty project, so a build with the app modules gone still passed. `settings.gradle.kts` now fails on a missing folder. (2026-11-28, #26)
+- **A test suite sees the module's `implementation` dependencies only at runtime.** To use one in test code (for example `JdbcTemplate` or `RestClient` in an integration test), add it to that suite's `...Implementation` configuration. Seen as `package org.springframework.jdbc.core does not exist` in `compileIntegrationTestJava`. (2026-11-28, #3)
 
 ## Versions and dependencies
 
@@ -49,4 +50,13 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Docker runs on OrbStack, which may be stopped.** Check `docker info`. Start it with `orb start`, which can report a timeout while the daemon still comes up. (2026-11-28, #2)
 - **The shell exports `*_API_KEY` variables.** For a "needs no API key" check, unset them first: `env $(env | grep _API_KEY | cut -d= -f1 | sed 's/^/-u /') ./gradlew evaluationTest`. (2026-11-28, #2)
 - **The default JDK is 23, and JDK 25 is installed through SDKMAN,** which Gradle's toolchain detection finds without a download. (2026-11-28, #2)
+- **Testcontainers here reads `~/.testcontainers.properties`, whose `docker.host` is `/var/run/docker.sock`, a link to Docker Desktop's socket, not OrbStack's.** Testcontainers then reports "Could not find a valid Docker environment" while the `docker` CLI works. Run Gradle with `DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock`, or point that file at the OrbStack socket. (2026-11-28, #3)
 - **Run actionlint through Docker as `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -no-color`.** It takes `-no-color`, not `-color=never`. (2026-11-28, #2)
+
+## Docker and Compose
+
+- **For an exposed but unpublished port, `docker compose port` (Compose v5) prints `invalid IP:0` and exits 0.** Don't read its exit code as "not published"; check for a `:0` mapping, or read `NetworkSettings.Ports` with `docker inspect`. (2026-11-28, #3)
+- **`pg_isready` doesn't authenticate, so its user and database flags prove nothing.** During first-start init the server listens only on the Unix socket, so `pg_isready -h 127.0.0.1` (TCP) is what gates on init having finished. (2026-11-28, #3)
+- **PostgreSQL 18+ images mount their volume at `/var/lib/postgresql`, not `/var/lib/postgresql/data`.** Check `Config.Volumes` with `docker inspect` before writing a volume. (2026-11-28, #3)
+- **Once any `KAFKA_*` variable is set, `apache/kafka` uses `/etc/kafka/docker/server.properties`, whose `log.dirs` is under `/tmp`.** Set `KAFKA_LOG_DIRS` to the volume's path, or a restart loses the data. (2026-11-28, #3)
+- **The TEI embedding image is amd64 only.** Give its Compose service `platform: linux/amd64`, so OrbStack runs it under Rosetta. (2026-11-28, #3)

@@ -1,0 +1,37 @@
+# Defaults point at the local system started from the host; Compose overrides them (design D8).
+spring:
+  # Spring Cloud Stream must not start even if it arrives transitively (system design §3.1, design D10).
+  # Excluding a class that is absent is harmless.
+  autoconfigure:
+    exclude:
+      - org.springframework.cloud.stream.config.BindingServiceConfiguration
+      - org.springframework.cloud.stream.function.FunctionConfiguration
+      - org.springframework.cloud.stream.config.BindersHealthIndicatorAutoConfiguration
+      - org.springframework.cloud.stream.config.BindingsEndpointAutoConfiguration
+      - org.springframework.cloud.stream.config.ChannelsEndpointAutoConfiguration
+  application:
+    name: ingester
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ingester}
+    username: ${DB_USERNAME:ingester}
+    password: ${DB_PASSWORD:ingester}
+  # Read by Spring Kafka once #5 adds it; set now so every configured address is in one place.
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+
+sca:
+  embedding:
+    # Read by EmbeddingPort once E2 adds it (design D6).
+    base-url: ${EMBEDDING_BASE_URL:http://localhost:8090}
+
+# The ingester serves no application port; actuator runs on its own management port only (ADR 0019, design D9).
+server:
+  port: -1
+
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health

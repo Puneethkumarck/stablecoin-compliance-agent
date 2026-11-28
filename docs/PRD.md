@@ -224,6 +224,11 @@ The jurisdiction path follows the nesting (`eu`, `us`, `us/ny`). Each folder is 
 | Anthropic Java SDK | **3.8.0** (**changed**) | The version Spring AI 2.1.0 manages (`anthropic-java-core`). 3.14.0 is the latest release, but we pin to what Spring AI manages, as before |
 | PostgreSQL | **19** (19.0) | **Checked:** `pgvector/pgvector:0.8.7-pg19` runs `CREATE EXTENSION vector` (version 0.8.7), HNSW and IVFFlat indexes, and an ordered `<=>` query. No fallback to 18 is needed |
 | pgvector | **0.8.7** | Minimum version: fixes an IVFFlat security issue (CVE-2026-103484). Image `pgvector/pgvector:0.8.7-pg19` |
+| Kafka (local and tests) | **4.4.0** | Image `apache/kafka:4.4.0`, single-node KRaft, in Compose and Testcontainers. Matches the Boot-managed Kafka client. Confirmed on Docker Hub (amd64 and arm64) for #3, 2026-11-28 |
+| Embedding server | **TEI `cpu-1.10.0`** (placeholder until E6) | Image `ghcr.io/huggingface/text-embeddings-inference:cpu-1.10.0`, the latest stable CPU tag on ghcr.io, 2026-11-28. amd64 only; runs under Rosetta in OrbStack on Apple Silicon. Confirmed for #3 by starting it and embedding one text |
+| Embedding model | **`BAAI/bge-small-en-v1.5`**, revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a` (placeholder until E6) | 384 dimensions. Revision from the Hugging Face model API, 2026-11-28. E6 chooses the real model ([ADR 0021](adr/0021-self-hosted-embedding-model.md)) |
+| Deployable base images | **`eclipse-temurin:25-jdk`** (build) / **`eclipse-temurin:25-jre`** (run) | Confirmed on Docker Hub (amd64 and arm64) for #3, 2026-11-28. The JRE image has no `curl`, so the Dockerfile installs it for the health check |
+| Testcontainers artifacts | **2.0.5** (Boot-managed) | `org.testcontainers:testcontainers-postgresql` and `testcontainers-kafka`, from `testcontainers-bom-2.0.5` on Maven Central, 2026-11-28. `testcontainers-junit-jupiter` is not used |
 | namastack outbox | (left to #5) | #5 confirms Boot 4.2 support, unlimited retries and per-key ordering before pinning |
 | io.spring.dependency-management | **1.1.7** | Gradle plugin |
 | Spotless / palantir-java-format | **8.12.0** / **2.103.0** | Formatting gate in `check` |
