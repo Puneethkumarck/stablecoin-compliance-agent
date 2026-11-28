@@ -131,7 +131,7 @@ Not adopted: no workflow engine (Temporal) in this project.
 | Mocking | Mockito (BDD) | `given().willReturn()` — never `when().thenReturn()` |
 | HTTP Mocking | WireMock Standalone | `org.wiremock:wiremock-standalone` |
 | Architecture | ArchUnit | `com.tngtech.archunit:archunit-junit6` (Boot 4.2 manages JUnit 6) |
-| Containers | Testcontainers | PostgreSQL with pgvector (e.g. a `pgvector/pgvector` image matching the production PostgreSQL major) |
+| Containers | Testcontainers 2 (2.0.5, Boot-managed) | `testcontainers-postgresql` with the `pgvector/pgvector:0.8.7-pg19` image, and `testcontainers-kafka` with `apache/kafka:4.4.0`: the same images as the local runtime, which `ComposeImagesTest` enforces |
 | Async | Awaitility | Via `spring-boot-starter-test` |
 | Test Data | Instancio | `org.instancio:instancio-junit` (optional) |
 
@@ -140,8 +140,9 @@ Not adopted: no workflow engine (Temporal) in this project.
 ```kotlin
 dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
-    testImplementation("org.springframework.boot:spring-boot-testcontainers")
-    testImplementation("org.testcontainers:junit-jupiter")
+    // The shared Testcontainers setup lives in the test fixtures, so both test tiers get it
+    testFixturesApi("org.testcontainers:testcontainers-postgresql")
+    testFixturesApi("org.testcontainers:testcontainers-kafka")
     testImplementation(libs.wiremock)
     testImplementation(libs.archunit)
     testImplementation("org.assertj:assertj-core")
@@ -154,7 +155,7 @@ dependencies {
 
 | Category | Technology | Notes |
 |----------|-----------|-------|
-| Local runtime | Docker Compose | Stage 1: backend, PostgreSQL + pgvector, frontend on a local machine |
+| Local runtime | Docker Compose | Stage 1, from the root `compose.yaml`: PostgreSQL + pgvector, Kafka (single-node KRaft), the self-hosted embedding server (text-embeddings-inference with a placeholder model until E6), both deployables, and the frontend once #9 adds it |
 | Hosting (stage 2) | Operator's AWS account | Claude through Bedrock; region decided at stage 2. See [ADR 0011](../adr/0011-staged-hosting-and-data-restriction.md) |
 | Archive storage | Behind `ArchivePort` | Stage 1: filesystem plus scheduled sync to a versioned, object-locked bucket. Stage 2: S3 with Object Lock in compliance mode (system design §20, [ADR 0001](../adr/0001-archive-is-source-of-truth.md)) |
 | Monitoring | Prometheus + Grafana | Micrometer metrics |

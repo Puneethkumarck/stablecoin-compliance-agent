@@ -452,9 +452,9 @@ public class TimebasedId implements Serializable {
 | UPSERT | `@SQLInsert` with PostgreSQL `ON CONFLICT DO UPDATE` (never for Answer records) | Application-level check-then-insert — race condition prone |
 | Persistable | `isNew() = true` for UPSERT entities | Default JPA merge — would UPDATE instead of INSERT |
 | JSON columns | `@JdbcTypeCode(SqlTypes.JSON)` + `AttributeConverter` | Separate tables — JSON simpler for metadata |
-| Flyway | Programmatic `@Bean(initMethod = "migrate")` | Auto-configuration — programmatic allows per-schema isolation |
+| Flyway | Spring Boot auto-configuration (`spring-boot-starter-flyway`), migrating at startup | Programmatic `@Bean(initMethod = "migrate")` — only needed for per-schema isolation, and each deployable has one database and one schema. Auto-configuration orders Flyway only before beans Boot knows need the database (JPA, `JdbcTemplate`); other beans that touch it at startup, such as the namastack outbox, need explicit ordering with `@DependsOnDatabaseInitialization` or a `dependsOn`, and a test (#3, design D4) |
 | JPA open-in-view | `false` (always) | `true` (default) — causes lazy-load issues |
-| DDL mode | `validate` (production), `create-drop` (tests) | `update` — unsafe for production |
+| DDL mode | `validate` (production and tests), so Flyway alone owns the schema | `update` — unsafe for production; `create-drop` in tests — would hide a migration that doesn't match the entities |
 | Connection pool | HikariCP (Spring Boot default) | Explicit config — defaults are sufficient |
 | Datasource | Single | Multi-datasource — tenancy via composite keys instead (ADR-007) |
 | Vector search | pgvector (≥ 0.8.7) in the same database, via Spring AI vector store | Separate vector database — one store to run and back up |

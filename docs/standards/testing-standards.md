@@ -507,42 +507,47 @@ We use the **static container + `@DynamicPropertySource`** pattern for Testconta
 
 ### TestContainerSupport — Centralized Helper
 
-Factory methods and lifecycle management for all Testcontainers. Lives in `src/testFixtures/java/.../test/TestContainerSupport.java`.
+Factory methods and lifecycle management for all Testcontainers. Each deployable has its own copy in `src/testFixtures/java/`, in its root package (`dev.stablecoin.agent.ingester` or `dev.stablecoin.agent.answering`). It uses the Testcontainers 2 API: `org.testcontainers.postgresql.PostgreSQLContainer` and `org.testcontainers.kafka.KafkaContainer`, which are not generic.
 
 ```java
+@NoArgsConstructor(access = PRIVATE)
 public final class TestContainerSupport {
-    private TestContainerSupport() {}
 
-    public static PostgreSQLContainer<?> postgres(String databaseName) {
-        // pgvector is required (hybrid retrieval, ADR 0008). The tag follows the
-        // PostgreSQL major in docs/PRD.md section 9 (19, falling back to 18 if
-        // pgvector does not support 19 yet).
-        var image = DockerImageName.parse("pgvector/pgvector:pg19")
-                .asCompatibleSubstituteFor("postgres");
-        return new PostgreSQLContainer<>(image)
+    // The same images as the root compose.yaml; ComposeImagesTest fails the build when they drift.
+    public static final String POSTGRES_IMAGE = "pgvector/pgvector:0.8.7-pg19";
+    public static final String KAFKA_IMAGE = "apache/kafka:4.4.0";
+
+    public static PostgreSQLContainer postgres(String databaseName) {
+        var image = DockerImageName.parse(POSTGRES_IMAGE).asCompatibleSubstituteFor("postgres");
+        return new PostgreSQLContainer(image)
                 .withDatabaseName(databaseName)
                 .withUsername("test")
                 .withPassword("test");
     }
 
-    public static void startAll(Startable... containers) {
-        for (var container : containers) {
-            try { container.start(); }
-            catch (RuntimeException ex) { safeStop(containers); throw ex; }
-        }
-        registerShutdownHook(containers);
+    // Topic auto-creation is off, as in the local runtime.
+    public static KafkaContainer kafka() {
+        return new KafkaContainer(DockerImageName.parse(KAFKA_IMAGE))
+                .withEnv("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "false");
     }
 
-    public static void registerPostgresProperties(
-            DynamicPropertyRegistry registry, PostgreSQLContainer<?> postgres) {
+    public static void startAll(Startable... containers) {
+        // Starts each container; if one fails, stops those already started. Adds a shutdown hook.
+    }
+
+    public static void registerPostgresProperties(DynamicPropertyRegistry registry, PostgreSQLContainer postgres) {
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
     }
+
+    public static void registerKafkaProperties(DynamicPropertyRegistry registry, KafkaContainer kafka) {
+        registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
+    }
 }
 ```
 
-**When adding new infrastructure**, add a factory + property registration method here following the same pattern. Don't use the plain `postgres` image: Flyway migrations that create the `vector` extension will fail on it.
+**When adding new infrastructure**, add a factory + property registration method here following the same pattern. Don't use the plain `postgres` image: Flyway migrations that create the `vector` extension will fail on it. The test user is a superuser, so Answering's `CREATE EXTENSION IF NOT EXISTS vector` migration creates the extension here; in the local runtime the database setup has already installed it.
 
 ### Hierarchy Diagram
 
@@ -565,7 +570,7 @@ FullContextIntegrationTest (abstract, in testFixtures)
 
 ### FullContextIntegrationTest
 
-The base class for all integration and business tests. Boots the full Spring context with Testcontainers PostgreSQL, plus a Testcontainers Kafka broker for tests that cross the event link.
+The base class for all integration and business tests. Boots the full Spring context with Testcontainers PostgreSQL and a Testcontainers Kafka broker, both started once per JVM.
 
 ```java
 @SuppressWarnings("resource")
@@ -573,18 +578,22 @@ The base class for all integration and business tests. Boots the full Spring con
 @ActiveProfiles("test")
 public abstract class FullContextIntegrationTest {
 
-    static final PostgreSQLContainer<?> POSTGRES = postgres("{app}_test");
+    protected static final PostgreSQLContainer POSTGRES = postgres("{app}_test");
+    protected static final KafkaContainer KAFKA = kafka();
 
     static {
-        startAll(POSTGRES);
+        startAll(POSTGRES, KAFKA);
     }
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
         registerPostgresProperties(registry, POSTGRES);
+        registerKafkaProperties(registry, KAFKA);
     }
 }
 ```
+
+The ingester's copy uses `DEFINED_PORT` instead of `RANDOM_PORT`. `RANDOM_PORT` sets `server.port=0`, which would replace the ingester's `server.port: -1` (no application port). Its test profile puts the management server on a free port, read with `@LocalManagementPort`. Health tests call actuator with a plain `RestClient` on the port from `@LocalServerPort` or `@LocalManagementPort` (both in `org.springframework.boot.test.web.server`).
 
 **Key characteristics:**
 - Container is started once per JVM via static initializer (reused across all test classes)
@@ -719,15 +728,18 @@ Is the code under test pure logic with no Spring dependencies?
 
 ### application-test.yml — Test Profile Configuration
 
-The `test` profile (`src/integration-test/resources/application-test.yml`) overrides the main config for test infrastructure:
+The `test` profile (`src/testFixtures/resources/application-test.yml`, so the integration and business tiers both get it) overrides the main config for test infrastructure:
 
 ```yaml
 spring:
+  datasource:
+    hikari:
+      # Many cached contexts share one PostgreSQL container; keep each pool small.
+      maximum-pool-size: 4
+      minimum-idle: 1
   jpa:
     hibernate:
-      ddl-auto: validate           # Validate schema matches Flyway migrations
-  flyway:
-    enabled: true                  # Run migrations against Testcontainers DB
+      ddl-auto: validate           # Validate schema matches Flyway migrations (once JPA arrives)
   # Dummy values for external service config (fail-fast in prod, safe defaults in test).
   # The model is never called from unit/integration tests: the model ports are
   # replaced with @MockitoBean, so this key only has to satisfy startup.
@@ -736,13 +748,15 @@ spring:
       api-key: test-api-key
 ```
 
+Flyway runs through Spring Boot's auto-configuration in every profile, so the test profile doesn't enable it. The `jpa` and `ai` keys join when JPA and Spring AI do. The ingester's profile also sets `management.server.port: 0`.
+
 ### Summary Table
 
 | Aspect | Unit Tests | Integration Tests | Business Tests |
 |---|---|---|---|
 | **Base Class** | None | `FullContextIntegrationTest` | `BusinessTest` |
 | **Annotations** | `@Test`, `@Nested` | `@SpringBootTest`, `@ActiveProfiles` | `@Tag("business")` |
-| **Testcontainers** | None | Postgres (pgvector); Kafka where events are involved | Postgres (pgvector) and Kafka |
+| **Testcontainers** | None | Postgres (pgvector) and Kafka, both from `FullContextIntegrationTest` | Postgres (pgvector) and Kafka |
 | **Profile** | default | `test` | `test` |
 | **MockMvc** | No | Yes | Yes |
 | **Mocking** | Mockito | Selective mocks | Minimal (real beans) |

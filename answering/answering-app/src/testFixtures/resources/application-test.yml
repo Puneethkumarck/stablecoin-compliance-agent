@@ -1,0 +1,7 @@
+# The test profile, shared by the integration and business tiers (design D13).
+spring:
+  datasource:
+    hikari:
+      # Many cached contexts share one PostgreSQL container; keep each pool small.
+      maximum-pool-size: 4
+      minimum-idle: 1
