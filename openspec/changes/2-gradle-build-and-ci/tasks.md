@@ -123,10 +123,10 @@ Test tiers used below:
 
 ## 8. Finish
 
-- [ ] 8.1 Run `./gradlew spotlessApply`. Verify that `git diff` afterwards contains only formatting.
-- [ ] 8.2 Run `./gradlew build` from a clean clone, with `--no-build-cache` and on a machine whose default JDK is not 25. Verify that it passes, including the functional-tests, Spotless, JaCoCo and the module rules, and that `evaluationTest` is not in the task list.
-- [ ] 8.3 Run `./gradlew evaluationTest` with no API key set. Verify that it passes.
-- [ ] 8.4 Re-read the ticket's acceptance criteria and tick each against its evidence: tasks 1.4, 5.x and 6.4, 3.x, 4.x and 6.3, and 6.2 and 6.3. The criteria about CI and the required check are ticked during the pull-request stage under Workflow follow-up. Verify that the PRD §9 change and the standards changes from 1.5, 1.6 and 4.4 are in the branch.
+- [x] 8.1 Run `./gradlew spotlessApply`. Verify that `git diff` afterwards contains only formatting.
+- [x] 8.2 Run `./gradlew build` from a clean clone, with `--no-build-cache` and on a machine whose default JDK is not 25. Verify that it passes, including the functional-tests, Spotless, JaCoCo and the module rules, and that `evaluationTest` is not in the task list.
+- [x] 8.3 Run `./gradlew evaluationTest` with no API key set. Verify that it passes.
+- [x] 8.4 Re-read the ticket's acceptance criteria and tick each against its evidence: tasks 1.4, 5.x and 6.4, 3.x, 4.x and 6.3, and 6.2 and 6.3. The criteria about CI and the required check are ticked during the pull-request stage under Workflow follow-up. Verify that the PRD §9 change and the standards changes from 1.5, 1.6 and 4.4 are in the branch.
 
 ## Workflow follow-up
 
