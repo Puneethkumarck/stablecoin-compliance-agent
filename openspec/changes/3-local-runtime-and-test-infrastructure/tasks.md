@@ -60,13 +60,13 @@ Work on `feature/3-local-runtime-and-test-infrastructure`. Docker (OrbStack) mus
 
 ## 7. README and docs
 
-- [ ] 7.1 Write `README.md`: what the project is (one line, linking the PRD), prerequisites (Docker with Compose v2, JDK 25 or the auto-provisioned toolchain, and Docker running for `./gradlew build`), `docker compose up` (and `--build` after code changes, `down -v` to reset), the service URLs, `./gradlew build` and `./gradlew evaluationTest`. Verify after committing: clone that commit into the scratchpad, and follow the README word for word with the `*_API_KEY` variables unset (see `learning.md`). All services must be healthy, the build must pass and the evaluation must pass.
+- [x] 7.1 Write `README.md`: what the project is (one line, linking the PRD), prerequisites (Docker with Compose v2, JDK 25 or the auto-provisioned toolchain, and Docker running for `./gradlew build`), `docker compose up` (and `--build` after code changes, `down -v` to reset), the service URLs, `./gradlew build` and `./gradlew evaluationTest`. Verify after committing: clone that commit into the scratchpad, and follow the README word for word with the `*_API_KEY` variables unset (see `learning.md`). All services must be healthy, the build must pass and the evaluation must pass.
 - [x] 7.2 Update the docs: the `testing-standards.md` §8 snippets (Testcontainers 2 API, the Kafka factory, `application-test.yml` in testFixtures); `engineering-decisions.md` ADR-016's Flyway and DDL rows (D4); `project-structure.md` (the "no web API" line for the ingester, which now has Spring MVC only for the management port; §1, the Flyway starter and the web and actuator starters; and §2 (the migration example, D5, and `application-test.yml` in `src/testFixtures/resources`); and `tech-stack.md` (the Local runtime row gains Kafka and the embedding server; the Testcontainers rows drop `org.testcontainers:junit-jupiter` and `spring-boot-testcontainers`, use the Testcontainers 2 artifact names, and add the Kafka container). Verify each changed passage against the code it describes.
 
 ## 8. Finish
 
 - [x] 8.1 Run `./gradlew spotlessApply`, then `./gradlew build` with no `-q`. Verify `BUILD SUCCESSFUL` and check the test counts: each deployable runs its new unit and integration tests, and the build-logic functional tests ran.
-- [ ] 8.2 Run `scripts/compose-smoke.sh` once more from empty volumes after the final build. Verify it passes. Then run `git status` and `git ls-files compose.yaml docker scripts README.md`, and check the root for iCloud `<name> 2` copies.
+- [x] 8.2 Run `scripts/compose-smoke.sh` once more from empty volumes after the final build. Verify it passes. Then run `git status` and `git ls-files compose.yaml docker scripts README.md`, and check the root for iCloud `<name> 2` copies.
 
 ## Workflow follow-up
 

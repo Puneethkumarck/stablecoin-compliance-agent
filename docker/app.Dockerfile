@@ -7,8 +7,10 @@ FROM eclipse-temurin:25-jdk AS build
 ARG MODULE
 WORKDIR /workspace
 COPY . .
-# The cache mount keeps Gradle and the dependencies between local rebuilds.
-RUN --mount=type=cache,target=/root/.gradle \
+# The cache mount keeps Gradle and the dependencies between local rebuilds. Compose builds both deployables at
+# once, and two Gradle processes in separate containers time out on each other's cache locks, so the mount is
+# locked: one build at a time uses it.
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked \
     ./gradlew --no-daemon --console=plain ":$(echo "${MODULE}" | tr / :):bootJar" \
     && cp "${MODULE}/build/libs/$(basename "${MODULE}").jar" /workspace/app.jar
 
