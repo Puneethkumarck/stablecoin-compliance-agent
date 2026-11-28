@@ -69,7 +69,7 @@ gh pr create --base main --title "<title>" --body-file <file> \
 gh pr edit <pr> --add-reviewer @copilot   # plus any other collaborator
 ```
 
-If `--project` fails with a missing-scope error, ask the user to run `! gh auth refresh -s project`, then retry. Don't drop the field.
+If `--project` fails with a missing-scope error, ask the user to run `! gh auth refresh -h github.com -s project` (the host flag is required when it runs from here), then retry. Don't drop the field.
 
 **Done when:** `gh pr create` printed the PR URL.
 
