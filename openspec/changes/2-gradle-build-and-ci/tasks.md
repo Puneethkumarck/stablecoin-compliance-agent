@@ -99,18 +99,18 @@ Test tiers used below:
 
 ## 6. Modules and deployables
 
-- [ ] 6.1 Create `ingester-api` and `answering-api` with `sca.api-library` and no classes. Verify that `./gradlew :ingester-api:build :answering-api:build` passes.
-- [ ] 6.2 Write the tests first in `ingester`:
+- [x] 6.1 Create `ingester-api` and `answering-api` with `sca.api-library` and no classes. Verify that `./gradlew :ingester-api:build :answering-api:build` passes.
+- [x] 6.2 Write the tests first in `ingester`:
   - **integration-test:** `IngesterApplicationIT.shouldStartApplicationContext`, a context-load test on `@SpringBootTest`
   - **unit:** `IngesterRootPackageTest.shouldKeepEveryClassInRootPackage`, an ArchUnit rule that every class is in `dev.stablecoin.agent.ingester..`
 
   Then create the module with `sca.spring-boot-deployable`, `implementation(project(":ingester-api"))`, `spring-boot-starter`, ArchUnit from the catalog and `IngesterApplication` (D3). Verify that `./gradlew :ingester:build` passes and both tests run.
-- [ ] 6.3 Do the same in `answering`:
+- [x] 6.3 Do the same in `answering`:
   - **integration-test:** `AnsweringApplicationIT.shouldStartApplicationContext`
   - **unit:** `AnsweringRootPackageTest.shouldKeepEveryClassInRootPackage`
 
   Then create the module with `implementation` on both `-api` modules, `spring-boot-starter`, the `evaluationTest` suite enabled and `AnsweringApplication`. Verify that `./gradlew :answering:build` passes and `./gradlew evaluationTest` succeeds with no tests and no API key.
-- [ ] 6.4 Confirm the acceptance criterion on a real module by hand: temporarily add `implementation(project(":answering-api"))` to `ingester`, and check that `./gradlew build` fails and names the dependency. Then revert it. Verify that the working tree is clean afterwards.
+- [x] 6.4 Confirm the acceptance criterion on a real module by hand: temporarily add `implementation(project(":answering-api"))` to `ingester`, and check that `./gradlew build` fails and names the dependency. Then revert it. Verify that the working tree is clean afterwards.
 
 ## 7. CI workflows
 
