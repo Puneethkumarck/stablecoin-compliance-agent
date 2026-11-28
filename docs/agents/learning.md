@@ -1,0 +1,46 @@
+# Learnings
+
+Lessons from past sessions: gotchas that cost time once, so the next session avoids them. Each one is a fact the code, config and docs don't already tell you.
+
+## How to add a lesson
+
+At the end of a session, add a lesson for each mistake, dead end or surprise that cost real time and could happen again.
+- Put it under the matching area heading, and add a heading if none fits.
+- State the rule first, then the evidence in a few words, then the date and ticket.
+- Phrase the rule as what to do.
+- Before adding, check whether an existing lesson already covers it; if so, sharpen that one instead.
+- Delete a lesson once the code or docs make it impossible to repeat, or once it goes stale.
+
+## Gradle and the build
+
+- **A test task with sources but no discovered tests fails in Gradle 9.** For a TestKit fixture that targets some other task, pass `--continue` or give the tier a real test. Seen when `check` failed on `test` before reaching `spotlessJavaCheck`. (2026-11-28, #2)
+- **Pass providers or file trees inside lazy task configuration, never a `TaskCollection`.** `executionData(tasks.withType<Test>())` inside `tasks.jacocoTestReport { }` throws `IllegalMutationException`. Read `build/jacoco/*.exec` as a file tree instead. (2026-11-28, #2)
+- **Settings plugins cannot read the version catalog.** Pin them inline in `settings.gradle.kts` and record them in PRD §9. That is the one allowed inline version. (2026-11-28, #2)
+- **Configure the foojay resolver before running `updateDaemonJvm`.** Without it, Gradle has no download URLs to write. (2026-11-28, #2)
+- **With `java-test-fixtures`, a module's main classes reach its test classpath as `<module>-plain.jar`.** Use ArchUnit's `ClassFileImporter.importJar` for a jar. `importPath` and `Location.of(Path)` treat the jar as a directory and import nothing. (2026-11-28, #2)
+- **Pass `SKIP_FORMATTING` when a TestKit fixture build runs `check`.** Hand-written fixture Java is not palantir-formatted. Formatting has its own tests in `JavaConventionsTest`. (2026-11-28, #2)
+- **Give every gate a test for the empty case.** The JaCoCo gate passed a module with code and no tests, because JaCoCo skips verification without execution data. Only `shouldFailCheckWhenCodeHasNoTests` caught it. (2026-11-28, #2)
+
+## Versions and dependencies
+
+- **Spring Boot 4.2 manages JUnit 6, so pick the JUnit 6 variant of test libraries,** for example `archunit-junit6`. Check `spring-boot-dependencies-<version>.pom` before choosing a JUnit 5 artifact. (2026-11-28, #2)
+- **Filter preview versions out of Maven Central's `<release>` tag.** It is sometimes a beta: MapStruct 1.7.0.Beta2 and WireMock 4.0.0-beta were listed while 1.6.3 and 3.13.2 were the stable releases. (2026-11-28, #2)
+- **Spring AI 2.1.0 manages Anthropic Java SDK 3.8.0, not the latest 3.14.0.** Read the resolved version from the dependency tree. (2026-11-28, #2)
+- **Spring AI's pgvector store needs an `EmbeddingModel` bean, and the Anthropic starter provides none.** Stub one in any check that starts both starters. (2026-11-28, #2)
+
+## Git and GitHub
+
+- **After committing a new folder, confirm it is tracked with `git ls-files <dir>`.** The `build/` ignore rule silently matched `openspec/**/specs/build/`, and the spec deltas were missing from a commit. (2026-11-28, #2)
+- **This repository is private on GitHub Free, where branch protection and rulesets return 403.** Required checks need the repository public or on Pro, which is the owner's decision. (2026-11-28, #2)
+- **Put pull-request-only checks in their own workflow.** A job skipped by `if:` still reports a check, and a skipped check satisfies a required check. (2026-11-28, #2)
+
+## OpenSpec
+
+- **Quote any `openspec/config.yaml` rule that contains `#`.** Unquoted, the `#` starts a YAML comment, so the rule reaches agents cut short. The first proposal rule reads only ``Start with a link to the ticket (`Implements``. (2026-11-28, #2)
+
+## Local environment
+
+- **Docker runs on OrbStack, which may be stopped.** Check `docker info`. Start it with `orb start`, which can report a timeout while the daemon still comes up. (2026-11-28, #2)
+- **The shell exports `*_API_KEY` variables.** For a "needs no API key" check, unset them first: `env $(env | grep _API_KEY | cut -d= -f1 | sed 's/^/-u /') ./gradlew evaluationTest`. (2026-11-28, #2)
+- **The default JDK is 23, and JDK 25 is installed through SDKMAN,** which Gradle's toolchain detection finds without a download. (2026-11-28, #2)
+- **Run actionlint through Docker as `docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -no-color`.** It takes `-no-color`, not `-color=never`. (2026-11-28, #2)
