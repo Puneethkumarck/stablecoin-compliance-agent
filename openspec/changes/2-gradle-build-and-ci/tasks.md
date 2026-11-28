@@ -61,7 +61,7 @@ Test tiers used below:
 
 ## 4. Test tiers
 
-- [ ] 4.1 Write the functional-tests first:
+- [x] 4.1 Write the functional-tests first:
   - `shouldRunEachTierWithItsOwnTask`: `integrationTest` runs only the integration test
   - `shouldShareTestFixturesWithEveryTier`
   - `shouldRunTestIntegrationAndBusinessTiersInBuild`
@@ -71,15 +71,15 @@ Test tiers used below:
   - `shouldPassBuildWithEmptyTiers`
 
   Verify that they fail before 4.2.
-- [ ] 4.2 Implement `sca.api-library` (`java-library` and `java-test-fixtures`, with the `test` tier only) and `sca.spring-boot-deployable`, per design D3 to D5:
+- [x] 4.2 Implement `sca.api-library` (`java-library` and `java-test-fixtures`, with the `test` tier only) and `sca.spring-boot-deployable`, per design D3 to D5:
   - the Boot plugin, dependency management with the Boot BOM, `java-test-fixtures`, and the `integrationTest` and `businessTest` JVM test suites on `src/integration-test` and `src/business-test`
   - the suites' ordering, and `check` wiring both suites
   - coverage merged from all three tiers
   - an opt-in `evaluationTest` suite on `src/evaluation-test`, with `includeTags("evaluation")`, `failOnNoDiscoveredTests = false` and no lifecycle wiring
 
   Verify that the 4.1 functional-tests pass.
-- [ ] 4.3 Make the coverage verification of `sca.spring-boot-deployable` consume the execution data of the `test`, `integrationTest` and `businessTest` tasks, but not `evaluationTest`. Verify with a functional-test, `shouldCountIntegrationTestCoverage`: a class covered only by an integration test passes the threshold.
-- [ ] 4.4 Update `docs/standards/project-structure.md` §1 and §2 to the `build-logic` convention plugins and the JVM test suites, including `src/evaluation-test` in Answering (design D1 and D4). Verify that no snippet there still shows the root `subprojects {}` block or hand-wired `sourceSets`.
+- [x] 4.3 Make the coverage verification of `sca.spring-boot-deployable` consume the execution data of the `test`, `integrationTest` and `businessTest` tasks, but not `evaluationTest`. Verify with a functional-test, `shouldCountIntegrationTestCoverage`: a class covered only by an integration test passes the threshold.
+- [x] 4.4 Update `docs/standards/project-structure.md` §1 and §2 to the `build-logic` convention plugins and the JVM test suites, including `src/evaluation-test` in Answering (design D1 and D4). Verify that no snippet there still shows the root `subprojects {}` block or hand-wired `sourceSets`.
 
 ## 5. Module rules
 

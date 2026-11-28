@@ -4,6 +4,9 @@ import java.io.File
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 
+/** Fixture sources are written for the behaviour under test, not formatting, which JavaConventionsTest covers. */
+val SKIP_FORMATTING = arrayOf("-x", "spotlessCheck")
+
 /**
  * A throwaway Gradle build in a temporary directory that applies the convention plugins under test.
  * It uses the real version catalog and the JDK 25 the main build resolved, so it tests the pinned versions.

@@ -6,9 +6,6 @@ import org.gradle.testkit.runner.TaskOutcome
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
-// The fixture sources here are written for coverage, not formatting, which JavaConventionsTest covers.
-private val SKIP_FORMATTING = arrayOf("-x", "spotlessCheck")
-
 class CoverageTest {
 
     @TempDir lateinit var dir: File
@@ -80,6 +77,16 @@ class CoverageTest {
 
         assertThat(result.task(":lib:jacocoTestCoverageVerification")?.outcome).isEqualTo(TaskOutcome.FAILED)
         assertThat(result.output).contains("branches covered ratio is 0.50, but expected minimum is 0.7")
+    }
+
+    @Test
+    fun shouldFailCheckWhenCodeHasNoTests() {
+        val build = fixture()
+
+        val result = build.fails(":lib:check", *SKIP_FORMATTING)
+
+        assertThat(result.task(":lib:jacocoTestCoverageVerification")?.outcome).isEqualTo(TaskOutcome.FAILED)
+        assertThat(result.output).contains("lines covered ratio is 0.00, but expected minimum is 0.80")
     }
 
     @Test

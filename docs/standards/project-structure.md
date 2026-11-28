@@ -19,19 +19,24 @@ In the sections below, `{service-name}` stands for one deployable, `ingester` or
 ├── ingester-api/                      # java-library: event records, Version bundle and manifest formats
 ├── answering/                         # Spring Boot app: Answering deployable
 ├── answering-api/                     # java-library: public API contract used by the web app
+├── build-logic/                       # Included build: convention plugins and their TestKit tests
 ├── build.gradle.kts                   # Root build file
-├── settings.gradle.kts                # Module includes
-└── gradle/libs.versions.toml          # Version catalog
+├── settings.gradle.kts                # Module includes, toolchain resolver
+├── lombok.config                      # Marks generated code for JaCoCo
+└── gradle/
+    ├── libs.versions.toml             # Version catalog
+    ├── gradle-daemon-jvm.properties   # Daemon runs on Java 25
+    └── wrapper/                       # Pinned Gradle version
 ```
 
 ### Module Responsibilities
 
 | Module | Purpose | Plugin |
 |--------|---------|--------|
-| `ingester` | Ingester deployable: domain, application, infrastructure layers | `org.springframework.boot` |
-| `ingester-api` | Contract between the deployables: event records with their `TOPIC`, the Version bundle and rebuild manifest formats, and the value types inside them (Provision path, Jurisdiction key, Authority label) | `java-library` |
-| `answering` | Answering deployable: domain, application, infrastructure layers | `org.springframework.boot` |
-| `answering-api` | Public API contract for the web app: request/response DTOs, validators | `java-library` |
+| `ingester` | Ingester deployable: domain, application, infrastructure layers | `sca.spring-boot-deployable` |
+| `ingester-api` | Contract between the deployables: event records with their `TOPIC`, the Version bundle and rebuild manifest formats, and the value types inside them (Provision path, Jurisdiction key, Authority label) | `sca.api-library` |
+| `answering` | Answering deployable: domain, application, infrastructure layers | `sca.spring-boot-deployable`, `sca.evaluation-test` |
+| `answering-api` | Public API contract for the web app: request/response DTOs, validators | `sca.api-library` |
 
 Not adopted: no `-client` SDK module and no shared domain module. Each deployable has its own domain model. Answering maps Version bundle contents into its own domain records (`toDomain`).
 
@@ -42,24 +47,21 @@ Not adopted: no `-client` SDK module and no shared domain module. Each deployabl
 - `answering` depends on `answering-api` and `ingester-api` via `implementation`; it uses `ingester-api` only in its Kafka listeners (`application/stream/`) and bundle loader
 - `ingester` never depends on anything from Answering
 
-### Root `build.gradle.kts`
+The build enforces these rules: each module's `check` runs `verifyModuleRules`, which fails on a forbidden project dependency in any configuration, or on a Spring Boot component on an `-api` module's classpath. The Spring Boot BOM, imported with `platform(...)`, is allowed, because it only constrains versions.
 
-```kotlin
-plugins {
-    id("org.springframework.boot") apply false
-    java
-}
+### Convention plugins (`build-logic/`)
 
-subprojects {
-    group = "dev.stablecoin.agent"
+Shared build configuration lives in precompiled convention plugins in the `build-logic` included build, not in a root `subprojects {}` block. Module build files hold only their plugins and dependencies.
 
-    java {
-        toolchain {
-            languageVersion.set(JavaLanguageVersion.of(25))
-        }
-    }
-}
-```
+| Plugin | Applied to | What it does |
+|--------|-----------|--------------|
+| `sca.java-conventions` | every module (through the plugins below) | Java 25 toolchain; Spotless with palantir-java-format on every source set; JUnit Jupiter from the Boot BOM; JaCoCo verification in `check` (80% line, 70% branch, excluding `*Application` and `*MapperImpl`) |
+| `sca.api-library` | `ingester-api`, `answering-api` | `java-library`, `java-test-fixtures`, the module rules |
+| `sca.spring-boot-deployable` | `ingester`, `answering` | Spring Boot and dependency-management plugins, `java-test-fixtures`, the `integrationTest` and `businessTest` suites (in `check`), the module rules |
+| `sca.evaluation-test` | `answering` | The `evaluationTest` suite, which is never part of `check` or `build` |
+| `sca.module-rules` | every module (through the plugins above) | The module dependency rules |
+
+The plugins read versions from `gradle/libs.versions.toml`. Their behaviour is tested by Gradle TestKit functional tests in `build-logic/src/functionalTest/`, which the root `check` runs.
 
 ### Deployable Module `build.gradle.kts`
 
@@ -69,10 +71,11 @@ The template below is for one deployable. The two differ in their dependencies:
 
 Both reach the self-hosted embedding model through an `EmbeddingPort` ([ADR 0021](../adr/0021-self-hosted-embedding-model.md)).
 
+This is the eventual shape. Each dependency is added by the ticket that first uses it.
+
 ```kotlin
 plugins {
-    id("org.springframework.boot")
-    `java-test-fixtures`
+    id("sca.spring-boot-deployable")
 }
 
 dependencies {
@@ -107,7 +110,6 @@ dependencies {
     testFixturesImplementation("org.assertj:assertj-core")
     testFixturesImplementation("org.mockito:mockito-core")
 
-    developmentOnly("org.springframework.boot:spring-boot-devtools")
 }
 ```
 
@@ -115,7 +117,7 @@ dependencies {
 
 ## 2. Source Set Layout
 
-The core module uses custom Gradle source sets for test tiers:
+Each deployable has these source sets for its test tiers. Directories are kebab-case and task names camelCase:
 
 ```
 {service-name}/src/
@@ -132,40 +134,26 @@ The core module uses custom Gradle source sets for test tiers:
 │   └── java/                          # Shared fixtures, stubs, base test classes
 ├── integration-test/
 │   └── java/                          # Integration tests (Spring context, DB, WireMock)
-└── business-test/
-    ├── java/                          # End-to-end business tests (real server)
-    └── resources/
-        └── batch/                     # Test data files (CSV, etc.)
+├── business-test/
+│   ├── java/                          # End-to-end business tests (real server)
+│   └── resources/
+│       └── batch/                     # Test data files (CSV, etc.)
+└── evaluation-test/                   # Answering only: scoring with the real model (@Tag("evaluation"))
+    └── java/
 ```
 
-### Gradle Source Set Configuration
+### Gradle Test Tasks
 
-```kotlin
-sourceSets {
-    create("integrationTest") {
-        compileClasspath += sourceSets.main.get().output + sourceSets.testFixtures.get().output
-        runtimeClasspath += sourceSets.main.get().output + sourceSets.testFixtures.get().output
-    }
-    create("businessTest") {
-        compileClasspath += sourceSets.main.get().output + sourceSets.testFixtures.get().output
-        runtimeClasspath += sourceSets.main.get().output + sourceSets.testFixtures.get().output
-    }
-}
+The tiers are JVM Test Suites declared by `sca.spring-boot-deployable` and `sca.evaluation-test`:
 
-tasks.register<Test>("integrationTest") {
-    testClassesDirs = sourceSets["integrationTest"].output.classesDirs
-    classpath = sourceSets["integrationTest"].runtimeClasspath
-    useJUnitPlatform()
-    shouldRunAfter(tasks.test)
-}
+| Task | Source set | Run by `check` / `build` |
+|------|-----------|-------------------------|
+| `test` | `src/test` | yes |
+| `integrationTest` | `src/integration-test` | yes, after `test` |
+| `businessTest` | `src/business-test` | yes, after `integrationTest` |
+| `evaluationTest` | `src/evaluation-test` (Answering only) | never. Run it with `./gradlew evaluationTest`. It passes when it finds no tests |
 
-tasks.register<Test>("businessTest") {
-    testClassesDirs = sourceSets["businessTest"].output.classesDirs
-    classpath = sourceSets["businessTest"].runtimeClasspath
-    useJUnitPlatform()
-    shouldRunAfter(tasks.named("integrationTest"))
-}
-```
+Every tier can use the deployable's `testFixtures`. Coverage counts `test`, `integrationTest` and `businessTest`, never `evaluationTest`.
 
 ---
 

@@ -95,7 +95,7 @@ The test tiers are declared with Gradle's JVM Test Suite plugin (`testing.suites
 - **`-api` modules:** these get only `test` and `testFixtures` (`project-structure.md` §4). They take test library versions from `platform(spring-boot-dependencies)` at the catalog's Boot version (see D2 for why the module rules allow it).
 - **Running at the root:** `./gradlew evaluationTest` resolves by task name to `:answering:evaluationTest`.
 
-**Assumed, owner to confirm:** `evaluation-test` exists only in Answering. The ticket lists it among the source sets without saying where, but the evaluation suite scores Answers, retrieval and the embedding model (system design §11, §16 and §19), and all of those live in Answering. The ingester makes no model calls.
+**Assumed, owner to confirm:** `evaluation-test` exists only in Answering. It is an opt-in convention plugin, `sca.evaluation-test`, which Answering applies. The ticket lists it among the source sets without saying where, but the evaluation suite scores Answers, retrieval and the embedding model (system design §11, §16 and §19), and all of those live in Answering. The ingester makes no model calls.
 
 *Alternative:* the `sourceSets { create(...) }` snippet in `project-structure.md` §2 works, but wires each classpath and task by hand, three times per module.
 
@@ -109,7 +109,7 @@ These are left out of the coverage count:
 
 The `-api` modules apply the same verification to their `test` data.
 
-**Assumed, to verify in tasks:** a module with no classes left after exclusions, or with no execution data, passes. The JaCoCo task is skipped when there is no execution data, and a 0-of-0 ratio does not count as a violation. The TestKit test for skeleton modules (D8) proves this, so the assumption is checked by the build rather than taken on trust.
+**Found in apply:** JaCoCo's Gradle task skips verification when no test wrote execution data, so a module with code and no tests at all would have passed. The verification task therefore replaces that condition: it runs whenever classes remain after the exclusions, so untested code counts as 0%, and it skips only when no class is left to measure. The TestKit tests `shouldFailCheckWhenCodeHasNoTests` and `shouldPassCheckForModuleWithNoMeasurableClasses` prove both sides.
 
 *Alternative:* a single root report aggregated across modules. It hides a poorly covered module behind a well covered one, and the standards state the thresholds per service.
 
@@ -220,7 +220,7 @@ Other standards updates in this change:
 
 - **[R1] Making the repository public also publishes the commit history, including author emails.** → Before the owner flips visibility, list the distinct author emails in history (`git log --format='%ae' | sort -u`) and scan for secrets. Point out that a GitHub noreply address only protects future commits. The owner decides whether to rewrite history; this plan does not.
 - **[R2] TestKit fixture builds are slow or flaky on network access** (Spotless and the Boot plugin resolve from remote repositories). → Share one fixture template, keep the scenarios few, and run them in `build-logic`'s `check` so a failure is clearly a build-logic failure. If they prove too slow, move them to a CI-only task, with the owner's agreement.
-- **[R3] The JaCoCo empty-module behaviour differs from what D5 assumes.** → The skeleton TestKit test catches it. The fallback is an `onlyIf` that skips verification when the exclusions leave no class files.
+- **[R3] The JaCoCo empty-module behaviour differs from what D5 assumes.** This happened (see D5): verification is now conditioned on classes to measure, not on execution data.
 - **[R4] Boot 4.2 renamed or split a starter.** Boot 4 modularised its starters. → Each starter name is resolved in the build before tasks.md is treated as done. A missing artifact is a build failure, not a silent change.
 - **[R5] The `push` plus `pull_request` triggers run the build twice for in-repo pull requests.** → Accepted, because the ticket asks for both. It can be revisited if CI minutes matter once the repository is public, which makes Actions free.
 - **[R6] A skipped job silently satisfies a required check.** → `evaluationTest` is in a workflow that only runs on pull requests (D9), so no skipped run is ever reported. The required list does not include the Compose smoke step until #3 adds it.

@@ -67,6 +67,10 @@ tasks.jacocoTestCoverageVerification {
     executionData.setFrom(coverageData)
     mustRunAfter(coveredTestTasks)
     classDirectories.setFrom(sourceSets.main.map { it.output.classesDirs.asFileTree.matching { exclude(coverageExcludes) } })
+    // JaCoCo skips verification when no test wrote execution data, which would let untested code pass.
+    // Verify whenever there are classes to measure, so untested code counts as 0% covered.
+    val measuredClasses = classDirectories
+    setOnlyIf("There are classes to measure") { !measuredClasses.asFileTree.isEmpty }
     violationRules {
         rule {
             element = "BUNDLE"
