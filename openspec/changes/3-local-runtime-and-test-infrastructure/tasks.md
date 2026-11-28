@@ -56,7 +56,7 @@ Work on `feature/3-local-runtime-and-test-infrastructure`. Docker (OrbStack) mus
   - a service's health check removed
   - the `REVOKE` line removed from the init script
   - a wrong database password for the ingester, which makes the ingester unhealthy; the output must include the ingester's logs
-- [ ] 6.2 Add the `compose-smoke` job to `.github/workflows/ci.yml`, on push and pull request, leaving `build` unchanged. Verify with actionlint (`docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -no-color`), and by seeing the job pass on the pushed branch.
+- [x] 6.2 Add the `compose-smoke` job to `.github/workflows/ci.yml`, on push and pull request, leaving `build` unchanged. Verify with actionlint (`docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -no-color`), and by seeing the job pass on the pushed branch.
 
 ## 7. README and docs
 
