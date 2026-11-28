@@ -96,7 +96,7 @@ check_role_isolation() {
             fail "role $role cannot connect to its own database $own: $output"
         fi
         output=$(psql_as "$role" "$password" "$other")
-        if echo "$output" | grep -q "permission denied for database \"$other\""; then
+        if grep -q "permission denied for database \"$other\"" <<<"$output"; then
             pass "role $role is refused by database $other"
         else
             fail "role $role was not refused for lack of permission by database $other: $output"
@@ -124,15 +124,16 @@ check_vector_extension() {
 }
 
 check_kafka() {
-    local configs
-    configs=$(docker compose exec -T kafka /opt/kafka/bin/kafka-configs.sh --bootstrap-server localhost:9092 \
-        --entity-type brokers --entity-name 1 --describe --all)
+    # Captured first and matched with here-strings: under pipefail, grep -q ending a pipe early can fail it.
+    local settings
+    settings=$(docker compose exec -T kafka /opt/kafka/bin/kafka-configs.sh --bootstrap-server localhost:9092 \
+        --entity-type brokers --entity-name 1 --describe --all | awk '{print $1}')
     for expected in auto.create.topics.enable=false offsets.topic.replication.factor=1 \
         transaction.state.log.replication.factor=1; do
-        if echo "$configs" | awk '{print $1}' | grep -qx "$expected"; then
+        if grep -qx "$expected" <<<"$settings"; then
             pass "kafka has $expected"
         else
-            fail "kafka does not have $expected: $(echo "$configs" | awk '{print $1}' | grep "^${expected%%=*}=")"
+            fail "kafka does not have $expected: $(grep "^${expected%%=*}=" <<<"$settings")"
         fi
     done
 }
@@ -161,7 +162,9 @@ check_ingester_ports() {
     else
         fail "the ingester did not refuse a connection on application port 8080 (curl exit $status)"
     fi
-    if docker compose exec -T answering curl -fsS --max-time 5 http://ingester:8081/actuator/health | grep -q '"status":"UP"'; then
+    local health
+    health=$(docker compose exec -T answering curl -fsS --max-time 5 http://ingester:8081/actuator/health)
+    if grep -q '"status":"UP"' <<<"$health"; then
         pass "the ingester's health is UP from the Compose network"
     else
         fail "the ingester's health is not reachable from the Compose network"
