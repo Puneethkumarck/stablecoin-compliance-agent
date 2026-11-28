@@ -86,3 +86,7 @@ Uses the five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `
 ### Domain docs
 
 Single-context: one root `CONTEXT.md` plus `docs/adr/`. See `docs/agents/domain.md`.
+
+### Development flow
+
+Each ticket is built as one OpenSpec change named `<issue>-<slug>`: propose, review, apply, PR, archive. This replaces `/implement`, and the living specs go in `openspec/specs/`. See `docs/agents/dev-flow.md` and `openspec/config.yaml`.
