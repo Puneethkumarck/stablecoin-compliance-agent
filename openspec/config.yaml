@@ -1,0 +1,45 @@
+schema: spec-driven
+
+# Project context: constraints an agent cannot infer from the code.
+# The full rules live in CLAUDE.md and the docs it points to; this only says how OpenSpec fits them.
+context: |
+  Stablecoin Regulation Compliance Agent. Planning lives in GitHub Issues: epics labelled `epic`,
+  tickets as sub-issues with native blocked-by links (docs/agents/issue-tracker.md). OpenSpec is the
+  per-ticket development flow: one OpenSpec change per ticket, never per epic.
+  - Change name: `<issue-number>-<kebab-slug>` of the ticket title, e.g. `2-gradle-build-and-ci`.
+    Work happens on branch `feature/<issue-number>-<kebab-slug>`.
+  - The ticket's issue body (and its parent epic's spec) is the source of truth for scope and
+    acceptance criteria. Read it with `gh issue view <n> --comments` before proposing.
+  - Use the domain terms in CONTEXT.md exactly (Instrument, Provision, Passage, Citation, Version,
+    Jurisdiction, Answer record...). Capability and requirement names use them too.
+  - Product ADRs in docs/adr/ override the engineering standards. If a change contradicts one,
+    say so in the proposal; never override silently.
+  - Follow docs/design/system-design.md for deployables, events, pipeline, retrieval, claim checking,
+    records and auth. Engineering standards: docs/standards/README.md (Tier 1 before code).
+  - Two deployables (ingester, answering) that never call each other; hexagonal inside each.
+
+rules:
+  proposal:
+    - Start with a link to the ticket (`Implements #<n>`) and its parent epic.
+    - Scope must match the ticket's acceptance criteria; anything extra goes under a "Not in this change" heading.
+    - List every ADR and system-design section the change relies on.
+  specs:
+    - Capability paths are grouped by deployable or shared contract, e.g. `build/ci`, `ingester/event-publishing`, `answering/event-inbox`.
+    - Every ticket acceptance criterion maps to at least one Scenario.
+    - Requirements state observable behaviour, not class names or file paths.
+  design:
+    - Record decisions and assumptions the ticket left open, each with its reason; flag ones the owner should confirm.
+  tasks:
+    - "Test-first where the testing standards allow: each behaviour task names its test tier (unit, integration-test, business-test, evaluation-test)."
+    - End with tasks for spotlessApply, `./gradlew build`, and any doc updates the ticket requires.
+
+operations:
+  apply:
+    guidance:
+      - Work only on the ticket's feature branch; never commit to main.
+      - Follow CLAUDE.md house rules and testing rules; fix any build failure found, even if not caused by this change.
+      - Commit trailers name human co-authors only.
+  archive:
+    guidance:
+      - Archive on the feature branch as the last commit of the ticket's pull request, once review is done, so main gets the code and the updated specs together.
+      - The pull request body says `Closes #<n>` so merging closes the ticket.
