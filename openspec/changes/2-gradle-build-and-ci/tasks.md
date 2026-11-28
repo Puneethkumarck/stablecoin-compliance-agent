@@ -83,7 +83,7 @@ Test tiers used below:
 
 ## 5. Module rules
 
-- [ ] 5.1 Write the functional-tests first, on a four-module fixture:
+- [x] 5.1 Write the functional-tests first, on a four-module fixture:
   - `shouldFailWhenIngesterDependsOnAnsweringApi`
   - `shouldFailWhenIngesterDependsOnAnswering`
   - `shouldFailWhenIngesterTestConfigurationDependsOnAnsweringApi`
@@ -95,7 +95,7 @@ Test tiers used below:
   - `shouldPassForPermittedModuleGraph`
 
   Each failure asserts that the message names the module, the dependency and the rule. Verify that they fail before 5.2.
-- [ ] 5.2 Implement `sca.module-rules` (design D2): one rule table, and a per-module `verifyModuleRules` task applied by the module conventions and wired into each module's `check`. Its inputs are the module's declared project dependencies in every configuration and the resolved `-api` classpaths, with platform components exempt. Verify that the 5.1 functional-tests pass.
+- [x] 5.2 Implement `sca.module-rules` (design D2): one rule table, and a per-module `verifyModuleRules` task applied by the module conventions and wired into each module's `check`. Its inputs are the module's declared project dependencies in every configuration and the resolved `-api` classpaths, with platform components exempt. Verify that the 5.1 functional-tests pass.
 
 ## 6. Modules and deployables
 
