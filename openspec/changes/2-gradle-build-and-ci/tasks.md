@@ -23,23 +23,23 @@ Test tiers used below:
 
 ## 2. Gradle skeleton
 
-- [ ] 2.1 Generate the Gradle 9.9.3 wrapper (`gradle wrapper --gradle-version 9.9.3 --distribution-type bin`) and commit `gradlew`, `gradlew.bat` and `gradle/wrapper/*`. Verify that `./gradlew --version` reports Gradle 9.9.3.
-- [ ] 2.2 Write `gradle/libs.versions.toml` per design D12, and `settings.gradle.kts` with:
+- [x] 2.1 Generate the Gradle 9.9.3 wrapper (`gradle wrapper --gradle-version 9.9.3 --distribution-type bin`) and commit `gradlew`, `gradlew.bat` and `gradle/wrapper/*`. Verify that `./gradlew --version` reports Gradle 9.9.3.
+- [x] 2.2 Write `gradle/libs.versions.toml` per design D12, and `settings.gradle.kts` with:
   - the foojay resolver
   - `pluginManagement { includeBuild("build-logic") }`
   - the four modules
   - `rootProject.name`
 
   Verify that `./gradlew projects` lists exactly `ingester`, `ingester-api`, `answering` and `answering-api`.
-- [ ] 2.3 Now that the foojay resolver is configured, pin the daemon JVM with `./gradlew updateDaemonJvm --jvm-version=25` and commit `gradle/gradle-daemon-jvm.properties` (design D7). Verify that `./gradlew --version` reports a Java 25 daemon on a machine whose default JDK is 23.
-- [ ] 2.4 Create `build-logic` as an included build with the `kotlin-dsl` plugin (design D1 and D8):
+- [x] 2.3 Now that the foojay resolver is configured, pin the daemon JVM with `./gradlew updateDaemonJvm --jvm-version=25` and commit `gradle/gradle-daemon-jvm.properties` (design D7). Verify that `./gradlew --version` reports a Java 25 daemon on a machine whose default JDK is 23.
+- [x] 2.4 Create `build-logic` as an included build with the `kotlin-dsl` plugin (design D1 and D8):
   - its settings import the root catalog, and its dependencies are the Spring Boot, dependency-management and Spotless plugins from that catalog
   - **empty stub plugins** `sca.java-conventions`, `sca.api-library`, `sca.spring-boot-deployable` and `sca.module-rules`, filled in by groups 3 to 5
   - a `functionalTest` suite wired into its `check`, registered with `gradlePlugin { testSourceSets(...) }`, and given the resolved JDK 25 path as a system property
   - a reusable fixture-build helper that copies the real catalog into each fixture, with one smoke functional-test, `shouldApplyConventionsToEmptyFixture`, which applies the stub plugins
 
   Verify that `./gradlew :build-logic:check` runs it green, with no JDK download in the TestKit Gradle home.
-- [ ] 2.5 Add the root `build.gradle.kts`, which makes `check` depend on `gradle.includedBuild("build-logic").task(":check")`. If that does not resolve for a `pluginManagement`-only include, also include `build-logic` at the top level (design R9). Add a root `lombok.config` with `lombok.addLombokGeneratedAnnotation = true` and `config.stopBubbling = true`. Verify that `./gradlew check` runs the build-logic functional tests.
+- [x] 2.5 Add the root `build.gradle.kts`, which makes `check` depend on `gradle.includedBuild("build-logic").task(":check")`. If that does not resolve for a `pluginManagement`-only include, also include `build-logic` at the top level (design R9). Add a root `lombok.config` with `lombok.addLombokGeneratedAnnotation = true` and `config.stopBubbling = true`. Verify that `./gradlew check` runs the build-logic functional tests.
 
 ## 3. Java conventions: toolchain, Spotless, JaCoCo
 
