@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft for review, 2026-11-28. Not yet published to GitHub |
+| **Status** | Agreed 2026-11-28. Every epic is a GitHub issue labelled `epic` (number in its heading). E1 (#1) has its full spec and tickets #2–#9; the others are outlines until `/to-spec` fills them in |
 | **Source** | [PRD](../PRD.md) · [System design](../design/system-design.md) · [ADRs](../adr/) · [Glossary](../../CONTEXT.md) |
 | **Flow** | Each epic becomes one GitHub issue labelled `epic` (via `/to-spec`), then `/to-tickets <epic#>` breaks it into sub-issues. See [`docs/agents/issue-tracker.md`](../agents/issue-tracker.md) |
 
@@ -40,7 +40,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 ---
 
-## E1: Walking skeleton
+## E1: Walking skeleton (#1)
 
 **Goal:** a green build of both deployables, with one event travelling from the ingester's outbox to Answering's inbox.
 
@@ -55,7 +55,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** `./gradlew build` passes locally and in CI, and an integration test shows one event published in a transaction and recorded once in Answering's inbox.
 
-## E2: MiCA in the Library
+## E2: MiCA in the Library (#10)
 
 **Goal:** MiCA is fetched from Cellar into the Archive, parsed to Deepest units, and loaded into Answering's Library as a Version, ready to search.
 
@@ -73,7 +73,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** an integration test runs a recorded Cellar response through both deployables and finds MiCA Art. 36(1)(a) in Answering's Library with its Passage, headings and embedding, and running it twice loads it once.
 
-## E3: Search the Library
+## E3: Search the Library (#11)
 
 **Goal:** given a query and a Jurisdiction, Answering returns the right Passages, and a person can open any Provision with its Passage highlighted.
 
@@ -89,7 +89,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** searches for "Art. 36(1)(a)", "reserve of assets" and a defined term each return the expected MiCA Passages first, and the viewer highlights them.
 
-## E4: Cited and checked Answer
+## E4: Cited and checked Answer (#12)
 
 **Goal:** a Question about MiCA gets a Law section in which every sentence is cited to a Deepest unit and checked, and the Answer is stored as an Answer record.
 
@@ -107,7 +107,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** a business test with a stubbed model shows that a sentence failing its check triggers regeneration, and that the Answer record holds the verbatim cited Passages and matches its Fingerprint. A manual run against the real model then answers a MiCA Article 36 Question correctly.
 
-## E5: Accounts, Roles and Tenancy
+## E5: Accounts, Roles and Tenancy (#13)
 
 **Goal:** people log in as Members, Admins or Reviewers, and tenant-scoped data is isolated by Tenant.
 
@@ -121,7 +121,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** a Member of Tenant A cannot see Tenant B's Questions or Answer records, and a Reviewer can log in only through the operator realm.
 
-## E6: Evaluation harness and Test set
+## E6: Evaluation harness and Test set (#14)
 
 **Goal:** every pull request is scored against the Test set, and the scores are trustworthy.
 
@@ -136,7 +136,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** CI fails a pull request that lowers a §8.2 metric, and the judge passes calibration.
 
-## E7: Law over time (EU)
+## E7: Law over time (EU) (#15)
 
 **Goal:** every Answer is correct for its As-of date, including future dates, consolidated texts and Drafts.
 
@@ -154,7 +154,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** a Question as of a date before 30 Jun 2024 does not cite MiCA Titles III/IV as effective, and a future-date Question lists Drafts only in the Proposals section.
 
-## E8: US federal and New York Library
+## E8: US federal and New York Library (#16)
 
 **Goal:** GENIUS, the federal implementing rules and the NYDFS texts are in the Library, with New York nested inside US federal.
 
@@ -172,7 +172,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** a New York Question cites both NYDFS and GENIUS provisions with correct Legal status as of today and as of 19 Jan 2027.
 
-## E9: Library scope, Cross-references and Gaps
+## E9: Library scope, Cross-references and Gaps (#17)
 
 **Goal:** the Library reaches exactly the provisions the stablecoin rules depend on, and Answers say plainly when something is outside it.
 
@@ -190,7 +190,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** a MiCA Question that depends on the travel-rule regulation cites the Referenced provision, and a depth-3 dependency is reported as a Library gap.
 
-## E10: Review, freshness and the Daily summary
+## E10: Review, freshness and the Daily summary (#18)
 
 **Goal:** bad updates are caught or reversible, stale sources are visible, and the Reviewer sees everything in one Daily summary.
 
@@ -207,7 +207,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** rejecting a Version mid-run makes the Question retry and cite the previous Version, and the Daily summary lists the earlier Answer records that cited it.
 
-## E11: Comparisons
+## E11: Comparisons (#19)
 
 **Goal:** multi-Jurisdiction Questions get a side-by-side table with Citations in every cell.
 
@@ -220,7 +220,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** "EU vs US reserve rules" returns separate EU, US federal and New York columns, with every cell cited and checked.
 
-## E12: Profiles, Assumptions and Clarifying questions
+## E12: Profiles, Assumptions and Clarifying questions (#20)
 
 **Goal:** vague Questions are filled in from Profiles, with every Assumption shown and editable.
 
@@ -234,7 +234,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** a Question without a Jurisdiction gets "Assuming: EU (your profile), EUR coin issuer (tenant profile)", and changing that Assumption changes the Answer.
 
-## E13: Rebuilds and Generations
+## E13: Rebuilds and Generations (#21)
 
 **Goal:** the whole Library can be rebuilt from the Archive after a parser change, reviewed as a diff, and switched or rolled back.
 
@@ -249,7 +249,7 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Done when:** a parser change rebuilt from the Archive produces a diff a Reviewer can approve, and rolling back restores the previous Generation.
 
-## E14: Question queue and model capacity
+## E14: Question queue and model capacity (#22)
 
 **Goal:** Questions run reliably under the model rate limit, with progress shown and no lost or duplicated runs. All items are Stage 1 unless marked.
 

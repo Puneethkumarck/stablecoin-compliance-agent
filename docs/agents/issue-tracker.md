@@ -30,6 +30,8 @@ GitHub shares one number space across issues and PRs, so a bare `#42` may be eit
 Work is grouped into **epics**. An epic is a GitHub issue labelled `epic` whose body is the spec for one slice of the PRD. Its tickets are linked to it as native GitHub **sub-issues**.
 
 - **Create an epic**: `/to-spec` publishes the spec as an issue. Label it `epic` (`gh issue create --label epic`, or `gh issue edit <n> --add-label epic`). An epic carries `epic` instead of a triage label: it is never picked up by an agent itself.
+- **Spec an epic that already exists as an outline**: every Stage 1 epic is already an issue (see `docs/plan/epics.md`). `/to-spec` must **replace that issue's body** with the full spec (`gh issue edit <n> --body-file …`), keeping the `epic` label and its blocking links. Never create a second issue for the same epic.
+- **Blocking between epics** uses the same native issue dependencies as tickets (see Wayfinding operations below).
 - **Break an epic into tickets**: run `/to-tickets <epic-number>`. Each ticket's `## Parent` section references the epic, and each ticket is linked as a sub-issue: `gh api --method POST repos/<owner>/<repo>/issues/<epic>/sub_issues -F sub_issue_id=<ticket-db-id>`, where `<ticket-db-id>` is the ticket's numeric database id (`gh api repos/<owner>/<repo>/issues/<n> --jq .id`), not its `#number`. If sub-issues aren't available, add the ticket to a task list in the epic body instead.
 - **List an epic's tickets**: `gh api repos/<owner>/<repo>/issues/<epic>/sub_issues --jq '[.[] | {number, title, state}]'`.
 - **Close an epic** only when every sub-issue is closed. Skills never close or modify an epic's body on their own.
