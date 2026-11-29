@@ -41,9 +41,11 @@ Alternative: TypeScript 7 with lint rules that don't need type information. Reje
 - **Vitest** 5.1.2 with jsdom and Testing Library for the component test. Testing Library and jsdom versions are confirmed on npm when they're installed (task 1.2) and recorded in PRD §9.
 - **Node 26.13.1 (LTS)** pinned exactly in `web/.nvmrc`. CI reads it through `setup-node`'s `node-version-file`. `package.json` `engines` is `>=26.13.1 <27`, so with `engine-strict` a Node 26 patch newer than the pin still installs, and anything older or another major fails. The web image's `FROM node:<version>-alpine` cannot read a file, so the lint step runs `web/scripts/check-node-pin.mjs`, which fails when the Dockerfile's Node version differs from `.nvmrc`. The script reads `../docker/web.Dockerfile`, which is outside the image's build context, so the image build runs only `npm ci` and `npm run build`, never `lint`. A second lint-time script, `web/scripts/check-manifest.mjs`, fails when a `package.json` version isn't exact or the web sources name the ingester. Every npm command in this change runs under Node 26.13.1, in a container if the host has another version, because the host's Node 23 is outside the engines.
 
+The owner confirmed on 2026-11-29 that the web app stays a Vite single-page app, not Next.js: Next.js's server rendering, server actions and route handlers need a Node server, which would put a second API in front of Answering (ADR 0019, system design §4), and its strengths (search visibility, public pages) don't apply to a logged-in tool. Routing and data loading are chosen when E3 adds screens.
+
 Alternatives: pnpm or Yarn (an extra tool to install everywhere for no gain at this size); a Gradle module that wraps npm (rejected: `project-structure.md` §1 keeps the frontend outside the Gradle modules, and it would make `./gradlew build` need Node).
 
-### D3. Same-origin forwarding to Answering — decided without the owner
+### D3. Same-origin forwarding to Answering — confirmed by the owner (2026-11-29), recorded in system design §4
 
 The browser calls `/answering/...` on the web app's own origin. In Compose, the web image's nginx forwards `/answering/` to `${ANSWERING_BASE_URL}/`, with the prefix stripped, so `/answering/actuator/health` reaches Answering's `/actuator/health`. The official nginx image fills `ANSWERING_BASE_URL` into its config template when the container starts. Compose sets it to `http://answering:8080`. The Vite dev server reads the same variable, with `http://localhost:8080` as the default, and forwards the same path.
 

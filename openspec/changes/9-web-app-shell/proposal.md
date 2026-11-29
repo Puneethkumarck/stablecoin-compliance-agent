@@ -33,7 +33,7 @@ After #3–#8 the backend runs end to end in Compose, but there is no web app: n
 - [ADR 0019](../../../docs/adr/0019-two-deployables-ingester-and-answering.md): Answering is the only service with an API; the ingester serves none.
 - [ADR 0014](../../../docs/adr/0014-java-spring-stack.md): React (TypeScript) frontend.
 - [ADR 0011](../../../docs/adr/0011-staged-hosting-and-data-restriction.md): Stage 1 is local; production hosting is Stage 2.
-- System design §4 (the web app talks only to Answering), §5 (deployables and modules) and §18 (the session is an HTTP-only cookie, which one origin keeps simple).
+- System design §4 (the web app talks only to Answering; this change adds the same-origin rule there, confirmed by the owner), §5 (deployables and modules) and §18 (the session is an HTTP-only cookie, which one origin keeps simple).
 - PRD §9: frontend row, and the React and TypeScript version rows, which leave the TypeScript 6.0-or-7 choice to #9.
 - Standards: `project-structure.md` §1 (frontend outside the Gradle modules), `tech-stack.md` §11–§12.
 - The #3 change: Compose file, smoke check, port rules (design D1, D9, D11).

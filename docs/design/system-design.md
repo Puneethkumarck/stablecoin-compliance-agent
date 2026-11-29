@@ -95,6 +95,7 @@ If Kafka or the ingester is down, Answering keeps answering from what it has loa
 **Answering is the only service with an API.** The ingester serves none.
 
 - The web app talks only to Answering, which handles login and every Role (Member, Admin and Reviewer).
+- **The browser reaches Answering only through `/answering/` on the web app's own origin.** The web server forwards that path to Answering's configured base URL, so Answering needs no CORS and the session cookie (§18) stays first-party. The web app is a static single-page app with no server of its own (decided by the owner, 2026-11-29, #9).
 - **Answering owns review state:** Review status, the Review log and the citability timeline. A review or rejection is a local write and takes effect at once. Event lag can only delay new text arriving; it can never let a Rejected Version be cited.
 - The Version identity (§6) keeps reviews attached when events are replayed or the Library is rebuilt.
 - The **Daily summary** is put together in Answering from its own database: new and changed Versions, Held back Snapshots, failed fetches, parked Instruments and dead-lettered messages, Versions not yet reviewed past the set age, and Answer records that cited a since-Rejected Version.

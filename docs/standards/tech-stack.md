@@ -168,7 +168,7 @@ dependencies {
 
 | Category | Technology | Version | Notes |
 |----------|-----------|---------|-------|
-| UI library | React | 19.3.1 | Talks to Answering's API only, through `/answering/` on its own origin; the backend is API-first |
+| UI library | React | 19.3.1 | A static single-page app built with Vite, not Next.js: it has no server of its own (owner, 2026-11-29). Talks to Answering's API only, through `/answering/` on its own origin (system design §4) |
 | Language | TypeScript | 6.0.3 | Not 7: `typescript-eslint` 8.74.0 supports `typescript <6.1.0` (#9) |
 | Runtime and package manager | Node / npm | 26.13.1 (LTS), pinned in `web/.nvmrc` | Exact versions in `package.json`, committed lockfile, `npm ci` |
 | Build and dev server | Vite / `@vitejs/plugin-react` | 8.4.0 / 6.3.0 | |
