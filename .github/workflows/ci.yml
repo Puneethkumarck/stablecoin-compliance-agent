@@ -1,7 +1,10 @@
 name: CI
 
+# Branches are checked by their pull request; push runs only on main, where merges land. A first push of a new
+# branch has no "before" commit, so it would otherwise run every job even for a documentation-only change.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
