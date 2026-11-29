@@ -68,7 +68,7 @@ jobs:
 
   # Starts the whole local system from empty volumes and checks health, isolation and configuration (design D11).
   # It runs outside ./gradlew build, so the build never builds images or starts Compose.
-  # The job name "compose-smoke" is stable; whether it is a required check is the owner's decision.
+  # The job name "compose-smoke" is a required status check on main (branch protection).
   compose-smoke:
     name: compose-smoke
     needs: changes
