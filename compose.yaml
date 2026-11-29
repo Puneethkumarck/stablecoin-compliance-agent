@@ -81,6 +81,9 @@ services:
       context: .
       dockerfile: docker/app.Dockerfile
       target: ingester
+      args:
+        # build (default) compiles the jars in the image; prebuilt copies the host's jars (#51 design D11).
+        JARS: ${DEPLOYABLE_JARS:-build}
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/ingester
       DB_USERNAME: ingester
@@ -109,6 +112,9 @@ services:
       context: .
       dockerfile: docker/app.Dockerfile
       target: answering
+      args:
+        # build (default) compiles the jars in the image; prebuilt copies the host's jars (#51 design D11).
+        JARS: ${DEPLOYABLE_JARS:-build}
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/answering
       DB_USERNAME: answering

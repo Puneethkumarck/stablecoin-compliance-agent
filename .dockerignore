@@ -2,6 +2,9 @@
 # so nested folders need **/.
 .git
 **/build
+# Except the two deployable jars, which a prebuilt image build copies (docker/app.Dockerfile, #51 design D11).
+!ingester/ingester-app/build/libs/ingester-app.jar
+!answering/answering-app/build/libs/answering-app.jar
 **/.gradle
 **/node_modules
 prototypes

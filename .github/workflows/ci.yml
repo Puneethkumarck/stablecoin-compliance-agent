@@ -119,8 +119,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The deployable images run ./gradlew while they build.
       - uses: gradle/actions/wrapper-validation@v6
 
+      # The deployable jars are built here, on the runner, where setup-gradle restores main's Gradle home and build
+      # cache, and the images copy them; a cold Gradle home in Docker cost ~105 s (owner decision, #51 design D11).
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the deployable jars
+        run: ./gradlew :ingester:ingester-app:bootJar :answering:answering-app:bootJar
+
       - name: Compose smoke check
+        env:
+          DEPLOYABLE_JARS: prebuilt
         run: scripts/compose-smoke.sh

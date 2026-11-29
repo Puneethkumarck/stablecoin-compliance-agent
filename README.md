@@ -77,4 +77,4 @@ It scores Answers against the approved Test set with the real model. It needs no
 scripts/compose-smoke.sh
 ```
 
-CI runs this on every pull request, except one that changes only documentation and web app source (`web/src/`, `web/scripts/` and the web lint and TypeScript config); `scripts/ci-changes.sh` holds the rules. It starts the local system from empty volumes, checks health, database isolation and configuration, restarts it, and removes it with its volumes at the end.
+CI runs this on every pull request, except one that changes only documentation and web app source (`web/src/`, `web/scripts/` and the web lint and TypeScript config); `scripts/ci-changes.sh` holds the rules. CI builds the deployable jars on the runner first and runs it with `DEPLOYABLE_JARS=prebuilt`, so the images copy those jars instead of compiling them; locally the image build compiles them itself. It starts the local system from empty volumes, checks health, database isolation and configuration, restarts it, and removes it with its volumes at the end.
