@@ -300,13 +300,17 @@ check_web_configuration() {
     else
         pass "the web service's Compose configuration names no ingester"
     fi
+    local nginx_ok=1
     if ! nginx=$(docker compose exec -T web nginx -T 2>&1) || ! grep -q 'server {' <<<"$nginx"; then
         fail "cannot read the web app's nginx configuration: $nginx"
+        nginx_ok=0
     fi
     # grep exits 1 when it finds nothing, which is the passing case; 2 means it could not search.
     served=$(docker compose exec -T web grep -rliE 'ingester' /usr/share/nginx/html 2>&1)
     if [ $? -gt 1 ]; then
         fail "cannot search the web app's served files: $served"
+    elif [ "$nginx_ok" -eq 0 ]; then
+        fail "cannot tell whether the web app's nginx configuration names the ingester"
     elif grep -qi ingester <<<"$nginx" || [ -n "$served" ]; then
         fail "the web app's nginx configuration or served files name the ingester: ${served:-nginx -T}"
     else

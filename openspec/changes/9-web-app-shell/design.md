@@ -108,6 +108,7 @@ README: Node 26.13.1 or a later 26.x release as a prerequisite for working on th
 - [nginx resolves Answering once at start, so recreating Answering alone can leave the web app returning 502] → restart the web app too; local-only (Stage 1). A resolver with a variable `proxy_pass` is possible later.
 - [Node 26 is newer than the host's Node 23] → `engine-strict` fails early; README names Node 26; local runs use the container.
 - [`typescript-eslint` may lag TypeScript 6.0 patch releases] → versions are exact; upgrades are deliberate.
+- [nginx sends `X-Forwarded-Prefix /answering` and the browser's `Host`, but Answering doesn't read forwarded headers yet, so a redirect or cookie path it builds would miss the `/answering` prefix] → when Answering starts issuing redirects or cookies (login, E5), it sets `server.forward-headers-strategy=framework`.
 - [System design §13 plans server-sent events on `/questions/{id}/events`, which will go through this nginx forward, and nginx buffers responses by default] → the epic that adds streaming sets `proxy_buffering off` and `proxy_http_version 1.1` on that path.
 
 ## Migration Plan
