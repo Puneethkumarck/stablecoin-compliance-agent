@@ -40,6 +40,8 @@ dependencies {
     "integrationTestImplementation"("org.springframework.kafka:spring-kafka")
     "integrationTestImplementation"("org.springframework:spring-tx")
     "integrationTestImplementation"("tools.jackson.core:jackson-databind")
+    // Outage tests read the stuck-record counter from the context's MeterRegistry (#6 design D7).
+    "integrationTestImplementation"("io.micrometer:micrometer-core")
 }
 
 // ComposeImagesTest compares the root compose.yaml with TestContainerSupport's images (design D13).

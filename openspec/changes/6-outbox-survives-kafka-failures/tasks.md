@@ -23,9 +23,9 @@
 
 ## 5. Outage behaviour (design D7)
 
-- [ ] 5.1 integration-test: `OutboxKafkaOutageIT.shouldDeliverOnceWhenKafkaReturnsAfterMoreThanFiveFailures`, set up in the D7 order (context, reader, cut, publish). The failure count passes 5, Kafka is restored, exactly one record arrives, and neither the stuck counter nor a stuck-record log line appears. Red first: watch it fail with `namastack.outbox.retry.max-retries=3` passed to the context. Then remove the argument and verify it passes
-- [ ] 5.2 integration-test: `OutboxKafkaOutageIT.shouldHoldLaterRecordWithSameKeyBehindFailingRecord` (D7 setup order, one recursive comparison): B stays at failure count 0 and `NEW` while A fails, then A arrives before B, once each. Verify it passes
-- [ ] 5.3 integration-test: `OutboxStuckRecordIT.shouldRaiseMetricAndErrorLogWhenRecordFailsPastStuckTime` (D7 setup order, one recursive comparison): with `stuck-after=1s`, the counter rises above 0 and the captured `ERROR` line names the record id, key, topic and failure count. Verify it passes
+- [x] 5.1 integration-test: `OutboxKafkaOutageIT.shouldDeliverOnceWhenKafkaReturnsAfterMoreThanFiveFailures`, set up in the D7 order (context, reader, cut, publish). The failure count passes 5, Kafka is restored, exactly one record arrives, and neither the stuck counter nor a stuck-record log line appears. Red first: watch it fail with `namastack.outbox.retry.max-retries=3` passed to the context. Then remove the argument and verify it passes
+- [x] 5.2 integration-test: `OutboxKafkaOutageIT.shouldHoldLaterRecordWithSameKeyBehindFailingRecord` (D7 setup order, one recursive comparison): B stays at failure count 0 and `NEW` while A fails, then A arrives before B, once each. Verify it passes
+- [x] 5.3 integration-test: `OutboxStuckRecordIT.shouldRaiseMetricAndErrorLogWhenRecordFailsPastStuckTime` (D7 setup order, one recursive comparison): with `stuck-after=1s`, the counter rises above 0 and the captured `ERROR` line names the record id, key, topic and failure count. Verify it passes
 
 ## 6. Docs
 
