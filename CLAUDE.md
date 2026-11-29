@@ -15,7 +15,7 @@ Stablecoin Regulation Compliance Agent: answers stablecoin-regulation questions 
 
 ## Stack
 
-Java 25 · Spring Boot 4.2 · Gradle Kotlin DSL + version catalog · PostgreSQL with pgvector and full-text · Flyway · Kafka with the namastack transactional outbox · Spring AI · MapStruct · Lombok · React/TypeScript frontend. Versions are in PRD §9 (Kafka client and namastack are not listed there yet); confirm them on Maven Central before pinning.
+Java 25 · Spring Boot 4.2 · Gradle Kotlin DSL + version catalog · PostgreSQL with pgvector and full-text · Flyway · Kafka with the namastack transactional outbox · Spring AI · MapStruct · Lombok · React/TypeScript frontend. Versions are in PRD §9; confirm a new one on Maven Central before pinning it.
 
 - **Spring AI** handles only the model connection and vector search ([0007](docs/adr/0007-own-orchestration-spring-ai-for-plumbing-only.md)). We write and test our own code for per-jurisdiction retrieval, as-of-date and authority filtering, claim checking, gap handling and cross-reference following.
 - **External calls** go through domain ports, and so do the model, embeddings, storage, auth, archive and event publishing ([0011](docs/adr/0011-staged-hosting-and-data-restriction.md)). Outbound HTTP uses `RestClient` inside a package-private adapter.

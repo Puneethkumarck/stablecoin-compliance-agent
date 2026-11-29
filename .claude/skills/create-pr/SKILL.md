@@ -12,7 +12,7 @@ A pull request here is complete only when **every sidebar field is filled** and 
 - You are not on `main`, and the branch name is `<type>/<n>-<slug>`, where `<type>` is `feature`, `fix`, `docs` or `chore` and `<n>` is the ticket number.
 - If no ticket exists (for example, a tooling change), create one first. Use `gh issue create`, labelled `ready-for-human` and with the milestone of the epic in progress, then rename the branch to carry its number. Every PR closes a ticket, so **Development** is never empty.
 - The working tree is clean, and `./gradlew build` passes if a Gradle build exists. Fix a failing build before opening the PR, as CLAUDE.md requires.
-- If the branch holds an OpenSpec change (`openspec/changes/<n>-<slug>/`), its `tasks.md` is fully checked, and the change has been archived as the last commit (see `docs/agents/dev-flow.md`).
+- If the branch holds an OpenSpec change (`openspec/changes/<n>-<slug>/`), its `tasks.md` is fully checked and `openspec validate <n>-<slug> --strict` passes. The PR opens with the change still active. Don't archive it yet: it is archived after review, as the last commit on the branch (`docs/agents/dev-flow.md` step 7).
 
 **Done when:** the branch is named for an existing open ticket, the build is green, and the branch is pushed with `git push -u origin HEAD`.
 
@@ -45,7 +45,7 @@ Read the ticket with `gh issue view <n> --json title,milestone,labels`, and get 
 <test tiers run and what they prove; CI checks expected to pass>
 
 ## OpenSpec change
-<`openspec/changes/archive/<date>-<n>-<slug>/`, and the living specs it updated, or "None (tooling change)">
+<`openspec/changes/<n>-<slug>/` and the living specs its deltas add or modify, noting that it is archived to `openspec/changes/archive/` as the last commit after review; or "None (tooling change)">
 
 ## Not in this change
 <scope deliberately left out, with the ticket or epic that owns it>
