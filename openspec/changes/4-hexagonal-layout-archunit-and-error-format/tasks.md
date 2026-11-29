@@ -88,9 +88,9 @@ Work on `feature/4-hexagonal-layout-archunit-and-error-format`. The integration 
 
 ## 6. Finish
 
-- [ ] 6.1 Run `./gradlew spotlessApply` and commit any formatting changes. Verify that `./gradlew spotlessCheck` passes.
-- [ ] 6.2 Run `./gradlew clean build`. Verify it passes and that the test reports include the new `ArchitectureTest`, `ArchitectureRulesTest`, `ErrorCodes`, `ApiError` and `GlobalExceptionHandlerIT` tests. Fix any build failure found, even if this change did not cause it.
-- [ ] 6.3 Verify `git ls-files openspec/changes/4-hexagonal-layout-archunit-and-error-format/specs/build` lists `architecture-rules/spec.md` after committing (the `build/` ignore learning).
+- [x] 6.1 Run `./gradlew spotlessApply` and commit any formatting changes. Verify that `./gradlew spotlessCheck` passes.
+- [x] 6.2 Run `./gradlew clean build`. Verify it passes and that the test reports include the new `ArchitectureTest`, `ArchitectureRulesTest`, `ErrorCodes`, `ApiError` and `GlobalExceptionHandlerIT` tests. Fix any build failure found, even if this change did not cause it.
+- [x] 6.3 Verify `git ls-files openspec/changes/4-hexagonal-layout-archunit-and-error-format/specs/build` lists `architecture-rules/spec.md` after committing (the `build/` ignore learning).
 
 ## Workflow follow-up
 
