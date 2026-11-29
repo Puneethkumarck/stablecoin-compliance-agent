@@ -11,11 +11,11 @@
 CI SHALL run `./gradlew build` on every push to `main` and on every pull request, unless the change is documentation-only or only documentation and web app files, and SHALL report failure when the build fails.
 
 #### Scenario: Push triggers the build
-- **WHEN** a commit is pushed to `main`
+- **WHEN** a commit that changes a file outside documentation and `web/` is pushed to `main`
 - **THEN** CI runs `./gradlew build` on it and reports the result on the commit
 
 #### Scenario: Pull request triggers the build
-- **WHEN** a pull request is opened or updated
+- **WHEN** a pull request that changes a file outside documentation and `web/` is opened or updated
 - **THEN** CI runs `./gradlew build` on it and reports the result on the pull request
 
 #### Scenario: A failing build fails CI
@@ -26,7 +26,7 @@ CI SHALL run `./gradlew build` on every push to `main` and on every pull request
 CI SHALL run `./gradlew evaluationTest` on every pull request, as its own check, unless the change is documentation-only or only documentation and web app files, which cannot change an Answer. It SHALL NOT run, or report a check, for pushes. While the suite has no tests it SHALL need no secret.
 
 #### Scenario: Pull request triggers evaluation
-- **WHEN** a pull request is opened or updated
+- **WHEN** a pull request that changes a file outside documentation and `web/` is opened or updated
 - **THEN** CI runs `./gradlew evaluationTest` as a check separate from the build, and it passes while the suite is empty
 
 #### Scenario: Plain push skips evaluation
@@ -34,7 +34,7 @@ CI SHALL run `./gradlew evaluationTest` on every pull request, as its own check,
 - **THEN** CI neither runs `evaluationTest` nor reports a skipped evaluation check on that commit
 
 ### Requirement: Build and evaluation are required to merge
-A pull request into `main` SHALL NOT be mergeable, by anyone including repository administrators, until both the build check and the evaluation check have passed on its latest commit. A check skipped because the change cannot affect it, under the skip rules in this spec, counts as passed. The check names SHALL stay stable so the requirement keeps matching them.
+A pull request into `main` SHALL NOT be mergeable, by anyone including repository administrators, until both the build check and the evaluation check have passed on its latest commit. A check skipped under the skip rules in this spec counts as passed. The check names SHALL stay stable so the requirement keeps matching them.
 
 #### Scenario: Failing evaluation blocks merge
 - **WHEN** a pull request's evaluation check fails or has not run
@@ -78,14 +78,33 @@ CI SHALL skip the build, the Compose smoke check and the evaluation suite when e
 - **WHEN** a pull request changes a documentation file and any other file outside `web/`, such as a Gradle file, a Java file, a workflow, a file under `scripts/`, `compose.yaml` or Markdown under a source folder
 - **THEN** CI runs the build with `./gradlew build`, the Compose smoke check and the evaluation suite
 
+#### Scenario: A moved file counts at both paths
+- **WHEN** a pull request moves a source file into `docs/` or `web/src/`
+- **THEN** CI treats the change as touching the file's old path too, and runs every check its old path needs
+
 #### Scenario: Unknown changes run every check
 - **WHEN** CI has no base commit to compare with, such as the first push of a new branch, or the comparison fails
 - **THEN** CI runs every check
 
+### Requirement: The build check also checks the web app
+The CI build check SHALL also install the web app from its lockfile and run its lint step, type check, tests and production build whenever the build check runs, including when it skips `./gradlew build`, and SHALL fail when any of them fails. It SHALL use the pinned Node version.
+
+#### Scenario: Web app lint error fails the build check
+- **WHEN** a pull request adds a lint error to the web app
+- **THEN** the build check fails, and the pull request cannot merge
+
+#### Scenario: Web app build error fails the build check
+- **WHEN** a pull request adds a type error or a failing test to the web app
+- **THEN** the build check fails, and the pull request cannot merge
+
+#### Scenario: Lockfile out of date fails the build check
+- **WHEN** the web app's package manifest and lockfile disagree
+- **THEN** the install step fails, and the build check fails
+
 ## ADDED Requirements
 
-### Requirement: Web app changes skip the checks they cannot affect
-When every changed file is documentation or under `web/`, CI SHALL run the build check's web steps but not `./gradlew build`, and SHALL skip the evaluation suite. When every changed file is documentation or web app source, CI SHALL also skip the Compose smoke check. Web app source is `web/src/`, `web/scripts/`, `web/eslint.config.js` and `web/tsconfig*.json`. Every check SHALL still report, and a skipped one counts as passed.
+### Requirement: Web app changes skip the checks the owner chose
+On a pull request whose every changed file is documentation or under `web/`, CI SHALL run the build check's web steps but not `./gradlew build`, and SHALL skip the evaluation suite. When every changed file is documentation or web app source (`web/src/`, `web/scripts/`, `web/eslint.config.js`, `web/tsconfig*.json`), CI SHALL also skip the Compose smoke check. Every required check SHALL still report on the pull request, and a skipped one counts as passed.
 
 #### Scenario: A web source change runs only the web steps
 - **WHEN** a pull request changes only files under `web/src/`
@@ -100,11 +119,15 @@ When every changed file is documentation or under `web/`, CI SHALL run the build
 - **THEN** CI runs the build with `./gradlew build`, the Compose smoke check and the evaluation suite
 
 ### Requirement: The change detection is tested
-The rule that decides which checks a change needs SHALL have automated tests that run in the build check. They SHALL cover a documentation-only change, a web source change, a web runtime change, a backend change and an unknown base, and SHALL fail the build check when the rule gives the wrong answer for any of them.
+The rule that decides which checks a change needs SHALL have automated tests that fail the build check when the rule gives the wrong answer. They SHALL cover a documentation-only change, a web source change, a web runtime change, a backend change, a moved file and an unknown base. A change to the rule SHALL NOT be able to skip its own tests.
 
 #### Scenario: Wrong decision fails the build check
 - **WHEN** the change detection would skip a check for a change that needs it, for example the smoke check for a `web/nginx/` change
 - **THEN** its tests fail and the build check fails
+
+#### Scenario: A broken rule cannot skip its tests
+- **WHEN** a pull request changes the rule so that it calls its own change documentation-only
+- **THEN** the tests still run, fail, and fail the build check
 
 #### Scenario: Unknown base runs everything
 - **WHEN** the change detection has no base commit, or cannot diff it
@@ -116,7 +139,3 @@ The Compose smoke check SHALL build both deployables' jars in a single Gradle ru
 #### Scenario: One Gradle run for both images
 - **WHEN** the smoke check builds the local system's images from an empty build cache
 - **THEN** Gradle runs once and produces both deployables' jars, and each deployable's image contains its own jar
-
-#### Scenario: The image build is shorter
-- **WHEN** the smoke check runs in CI on a pull request that changes Java code
-- **THEN** its image-build phase takes measurably less time than the roughly 2 minutes it took with one Gradle run per image

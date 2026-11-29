@@ -13,12 +13,12 @@
 - **WHEN** `./gradlew evaluationTest` runs after an earlier run of the same inputs
 - **THEN** the suite runs again rather than being restored from the cache
 
-#### Scenario: A cold build is faster
-- **WHEN** `./gradlew build` runs in CI with no reusable task outputs
-- **THEN** it takes at least 30% less time than the 270 s it took when every task ran one at a time
+#### Scenario: Pull requests read the cache from main
+- **WHEN** a pull request's build check runs `./gradlew build` and `main`'s last build had the same inputs for a module
+- **THEN** that module's tasks are restored from the cache, and the pull request's run adds nothing to the cache that other branches read
 
 ### Requirement: A cached build never passes a failing gate
-With the build cache on, every gate in `check` SHALL fail exactly when it fails without the cache: a failing task's result is never stored, so a later build with the same inputs runs it again and fails again.
+With the build cache on, every gate in `check` SHALL pass or fail exactly as it does without the cache, including when the tests it reads were restored from the cache.
 
 #### Scenario: Restored test results still fail the coverage gate
 - **WHEN** a module whose tests pass but cover less than the threshold runs `check` with the build cache on, its build output is deleted, and `check` runs again
