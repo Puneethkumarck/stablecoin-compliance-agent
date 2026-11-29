@@ -17,9 +17,9 @@
 
 ## 4. Domain: record inbox event
 
-- [ ] 4.1 Add `InboxEvent` and `RecordInboxEventCommand` (records with `@Builder(toBuilder = true)`) in `domain/model`, the `InboxRepository` port in `domain/port`, and `SOME_*` fixtures for both records in Answering's `testFixtures` (D4). Verify it compiles and the domain ArchUnit rules pass.
-- [ ] 4.2 Test-first (unit): `RecordInboxEventHandlerTest`, with a fixed `Clock`. `shouldRecordEventStampedWithReceivedAt` checks that the port receives the expected `InboxEvent` (one built expected object). `shouldReportSkippedDuplicate` checks the handler's result when the port returns `false`. Verify both fail.
-- [ ] 4.3 Implement `RecordInboxEventHandler` with `@Transactional`, returning the port's boolean (D4). Verify the unit tests pass with `./gradlew :answering:answering-app:test`. Do not run the full-context ITs yet: the context has no `InboxRepository` bean until 5.2.
+- [x] 4.1 Add `InboxEvent` and `RecordInboxEventCommand` (records with `@Builder(toBuilder = true)`) in `domain/model`, the `InboxRepository` port in `domain/port`, and `SOME_*` fixtures for both records in Answering's `testFixtures` (D4). Verify it compiles and the domain ArchUnit rules pass.
+- [x] 4.2 Test-first (unit): `RecordInboxEventHandlerTest`, with a fixed `Clock`. `shouldRecordEventStampedWithReceivedAt` checks that the port receives the expected `InboxEvent` (one built expected object). `shouldReportSkippedDuplicate` checks the handler's result when the port returns `false`. Verify both fail.
+- [x] 4.3 Implement `RecordInboxEventHandler` with `@Transactional`, returning the port's boolean (D4). Verify the unit tests pass with `./gradlew :answering:answering-app:test`. Do not run the full-context ITs yet: the context has no `InboxRepository` bean until 5.2.
 
 ## 5. Persistence adapter
 
