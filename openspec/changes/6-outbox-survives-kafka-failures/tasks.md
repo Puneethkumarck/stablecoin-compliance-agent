@@ -29,8 +29,8 @@
 
 ## 6. Docs
 
-- [ ] 6.1 Add a PRD §9 row for the Toxiproxy image (and the module, Boot-managed with toxiproxy-java 2.1.11). Verify the row renders in the table
-- [ ] 6.2 In system design §3.1, add the producer-timeout rule (delivery timeout below the send wait, D2) and the stuck-record defaults and metric name (D4) to the drain-side bullet. Verify the wording still says "no retry limit" and "10 s"
+- [x] 6.1 Add a PRD §9 row for the Toxiproxy image (and the module, Boot-managed with toxiproxy-java 2.1.11). Verify the row renders in the table
+- [x] 6.2 In system design §3.1, add the producer-timeout rule (delivery timeout below the send wait, D2) and the stuck-record defaults and metric name (D4) to the drain-side bullet. Verify the wording still says "no retry limit" and "10 s"
 
 ## 7. Integration checks
 
