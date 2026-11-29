@@ -13,8 +13,8 @@
 
 ## 3. Workflows (D4, D5, D6)
 
-- [ ] 3.1 In `.github/workflows/ci.yml`: run `scripts/ci-changes-test.sh` in `changes` before the decision step; expose `gradle` and `smoke`; run the test again as the first step of `build`; gate `setup-java`, `setup-gradle` and `./gradlew build` on `gradle != 'false'`; gate `compose-smoke` on `smoke != 'false'`; update the comments (D8 table); verify actionlint passes
-- [ ] 3.2 In `.github/workflows/evaluation.yml`: run the test before the decision step, expose `gradle` and gate `evaluationTest` on it; update the comments; verify actionlint passes
+- [x] 3.1 In `.github/workflows/ci.yml`: run `scripts/ci-changes-test.sh` in `changes` before the decision step; expose `gradle` and `smoke`; run the test again as the first step of `build`; gate `setup-java`, `setup-gradle` and `./gradlew build` on `gradle != 'false'`; gate `compose-smoke` on `smoke != 'false'`; update the comments (D8 table); verify actionlint passes
+- [x] 3.2 In `.github/workflows/evaluation.yml`: run the test before the decision step, expose `gradle` and gate `evaluationTest` on it; update the comments; verify actionlint passes
 
 ## 4. Smoke image build (D7)
 
