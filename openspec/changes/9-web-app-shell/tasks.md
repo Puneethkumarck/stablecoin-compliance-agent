@@ -27,8 +27,8 @@ Every npm command runs under Node 26.13.1 (design D2): on the host if it has tha
 
 ## 5. Docs
 
-- [ ] 5.1 Update `README.md` (D8: Node 26 prerequisite, web app address in the services table, the web commands `npm ci`, `dev`, `lint`, `typecheck`, `test`, `build`); verify each documented web command runs as written
-- [ ] 5.2 Update PRD §9 and `docs/standards/tech-stack.md` §11–§12 with the confirmed frontend versions and the TypeScript 6.0.3 decision with its reason, and change the CORS note on `WebConfig` in `docs/standards/project-structure.md` (D3); verify the versions match `web/package.json`, `web/.nvmrc` and `docker/web.Dockerfile`
+- [x] 5.1 Update `README.md` (D8: Node 26 prerequisite, web app address in the services table, the web commands `npm ci`, `dev`, `lint`, `typecheck`, `test`, `build`); verify each documented web command runs as written
+- [x] 5.2 Update PRD §9 and `docs/standards/tech-stack.md` §11–§12 with the confirmed frontend versions and the TypeScript 6.0.3 decision with its reason, and change the CORS note on `WebConfig` in `docs/standards/project-structure.md` (D3); verify the versions match `web/package.json`, `web/.nvmrc` and `docker/web.Dockerfile`
 
 ## 6. Final checks
 

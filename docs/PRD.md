@@ -241,8 +241,11 @@ The jurisdiction path follows the nesting (`eu`, `us`, `us/ny`). Each folder is 
 | Apache Tika | **4.2.0** | Not checked yet: confirmed by E2, the first epic that parses. 3.3.x is still supported if 4.x causes problems |
 | Apache PDFBox | **3.0.8** | Not checked yet: confirmed by E2 |
 | Playwright (Java) | **latest 1.65.x** | Later phase only; confirmed when that phase starts |
-| React | **19.3.1** | npm. Pinned in `package.json` by #9 |
-| TypeScript | **7.0.2 on npm** (**changed**) | TypeScript 7 (the Go compiler) is now the npm latest. #9 chooses between 6.0 and 7 |
+| React | **19.3.1** | npm, checked 2026-11-29 for #9. Pinned exactly in `web/package.json` with `react-dom` 19.3.1 |
+| TypeScript | **6.0.3** (**changed**: decided by #9) | 7.0.2 (the Go compiler) is the npm latest, but `typescript-eslint` 8.74.0, the newest, supports only `typescript <6.1.0`, so the project uses 6.0.3, the newest 6.0. Revisit when `typescript-eslint` supports 7. Checked 2026-11-29 |
+| Node | **26.13.1** (new) | Newest LTS (Lithium), checked 2026-11-29 for #9. Pinned in `web/.nvmrc`; image `node:26.13.1-alpine` builds the web app. `eslint` 10 and `vitest` 5 need Node 22.12+ or 24+/26+ |
+| Frontend tooling | **Vite 8.4.0**, `@vitejs/plugin-react` 6.3.0, **ESLint 10.16.0**, `@eslint/js` 10.0.1, `typescript-eslint` 8.74.0, `eslint-plugin-react-hooks` 7.1.1, `globals` 17.14.0, **Vitest 5.1.2**, jsdom 31.0.1, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `@types/react` 19.3.3, `@types/react-dom` 19.3.0, `@types/node` 26.6.11 (new) | npm, latest stable releases, checked 2026-11-29 for #9. All pinned exactly with a committed lockfile |
+| nginx (local web server) | **1.30.8** (new) | Image `nginx:1.30.8-alpine`, the current stable line on Docker Hub, checked 2026-11-29 for #9. Serves the web app and forwards `/answering/` to Answering |
 
 **Checks before building (done for #2, 2026-11-28):**
 - pgvector 0.8.7 supports PostgreSQL 19, so the project uses PostgreSQL 19.

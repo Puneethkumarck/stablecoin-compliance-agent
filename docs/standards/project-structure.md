@@ -178,7 +178,7 @@ Every tier can use the deployable's `testFixtures`. Coverage counts `test`, `int
 │
 ├── application/                            # Input adapters (driving side)
 │   ├── config/
-│   │   └── WebConfig.java                 # CORS, argument resolvers
+│   │   └── WebConfig.java                 # Argument resolvers; CORS only if a client is ever served from another origin (the web app uses one origin, #9)
 │   ├── security/
 │   │   └── Roles.java                     # Role constants
 │   ├── controller/
