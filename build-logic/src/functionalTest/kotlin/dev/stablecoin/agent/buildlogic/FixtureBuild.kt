@@ -33,6 +33,8 @@ class FixtureBuild(val dir: File) {
                 repositories { mavenCentral() }
             }
             rootProject.name = "fixture"
+            // Each fixture has its own local build cache: TestKit shares one Gradle home between tests.
+            buildCache { local { directory = file(".build-cache") } }
             ${modules.joinToString("\n") { "include(\"$it\")" }}
             """.trimIndent(),
         )
@@ -46,6 +48,12 @@ class FixtureBuild(val dir: File) {
 
     fun delete(path: String): FixtureBuild {
         dir.resolve(path).delete()
+        return this
+    }
+
+    /** Removes a module's build output, so the next build must run or restore every task. */
+    fun deleteBuildDir(module: String): FixtureBuild {
+        check(dir.resolve(module).resolve("build").deleteRecursively()) { "Could not delete $module/build" }
         return this
     }
 
