@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add TestKit tests in `build-logic` (functional tier) per D2, each fixture with its own local build-cache folder: below-threshold tests run `check --build-cache`, delete `build/`, run again with `test` `FROM_CACHE` and the gate `FAILED`; the at-threshold mirror passes with `test` `FROM_CACHE`; the no-tests fixture fails twice; the empty-tier fixture passes `build --build-cache`; verify they pass
 - [x] 1.2 Mark `evaluationTest` never cacheable and never up to date in `sca.evaluation-test`, with a TestKit test (functional tier) that runs `evaluationTest --build-cache` twice and expects the task to run both times (not `FROM_CACHE` or `UP_TO_DATE`); verify it fails before the change and passes after
-- [ ] 1.3 Add the root `gradle.properties` with `org.gradle.parallel=true` and `org.gradle.caching=true`; verify a cold `./gradlew build` passes with the test counts unchanged from `main`, and that `./gradlew clean build` right after it reports the test tasks, `:build-logic:functionalTest` included, `FROM-CACHE`; record both times
+- [x] 1.3 Add the root `gradle.properties` with `org.gradle.parallel=true` and `org.gradle.caching=true`; verify a cold `./gradlew build` passes with the test counts unchanged from `main`, and that `./gradlew clean build` right after it reports the test tasks, `:build-logic:functionalTest` included, `FROM-CACHE`; record both times
 
 ## 2. Change detection (D4, D6)
 
