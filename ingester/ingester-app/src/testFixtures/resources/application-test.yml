@@ -10,3 +10,10 @@ spring:
 management:
   server:
     port: 0
+
+# Poll the outbox every 200 ms so publishing tests wait less (design D12).
+namastack:
+  outbox:
+    polling:
+      fixed:
+        interval: 200ms

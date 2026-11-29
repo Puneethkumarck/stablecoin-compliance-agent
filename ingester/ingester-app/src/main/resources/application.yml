@@ -15,9 +15,24 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/ingester}
     username: ${DB_USERNAME:ingester}
     password: ${DB_PASSWORD:ingester}
-  # Read by Spring Kafka once #5 adds it; set now so every configured address is in one place.
+  # The producer's serializers are built in code from Boot's JsonMapper (KafkaProducerConfiguration, design D5).
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+
+# The transactional outbox (ADR 0022, design D9 and D11). Flyway owns the tables (V2__5_create_outbox_tables.sql),
+# so namastack never creates them, in any profile.
+namastack:
+  outbox:
+    jdbc:
+      table-prefix: ingester_
+      schema-initialization:
+        enabled: false
+    processing:
+      # Completed records are deleted; the 2.0.0 default keeps them. Tests that inspect rows set this to false.
+      delete-completed-records: true
+    # Retries keep namastack's defaults (3 retries, exponential backoff) until #6. namastack 2.0.0 has no no-limit
+    # setting: #6 sets retry.max-retries to 2147483647 (Integer.MAX_VALUE), which failure_count can never exceed,
+    # with a 60 s cap on the backoff (design D2).
 
 sca:
   embedding:

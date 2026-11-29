@@ -1,0 +1,3 @@
+# Orders namastack's database-touching beans after Flyway (design D9).
+org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitializationDetector=\
+dev.stablecoin.agent.ingester.infrastructure.messaging.OutboxDatabaseInitializationDetector
