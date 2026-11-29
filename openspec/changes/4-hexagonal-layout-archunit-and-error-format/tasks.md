@@ -59,9 +59,9 @@ Work on `feature/4-hexagonal-layout-archunit-and-error-format`. The integration 
 
 ## 4. Answering's error format
 
-- [ ] 4.1 Unit (`answering-api` `src/test`), test-first: `ApiError` and `Detail` build with every field, checked with one recursive comparison (D9). Add the record, with no Spring or Jackson imports. Verify the test passes, and that `:answering:answering-api:check` passes, including the coverage and module rules.
-- [ ] 4.2 Write `RestControllerAbstractTest` in Answering's `testFixtures` (D11): `MockMvc`, `readResponse`, and the two `assertApiError` overloads. No `withRole()`. Verify by compiling `integrationTest`.
-- [ ] 4.3 Integration (`src/integration-test`), test-first: `GlobalExceptionHandlerIT` extends `RestControllerAbstractTest` and declares `ErrorProbeController` and `ProbeDomainException` as static nested classes, imported with `@Import` (D11). Cases:
+- [x] 4.1 Unit (`answering-api` `src/test`), test-first: `ApiError` and `Detail` build with every field, checked with one recursive comparison (D9). Add the record, with no Spring or Jackson imports. Verify the test passes, and that `:answering:answering-api:check` passes, including the coverage and module rules.
+- [x] 4.2 Write `RestControllerAbstractTest` in Answering's `testFixtures` (D11): `MockMvc`, `readResponse`, and the two `assertApiError` overloads. No `withRole()`. Verify by compiling `integrationTest`.
+- [x] 4.3 Integration (`src/integration-test`), test-first: `GlobalExceptionHandlerIT` extends `RestControllerAbstractTest` and declares `ErrorProbeController` and `ProbeDomainException` as static nested classes, imported with `@Import` (D11). Cases:
   - the probe domain exception → 500 `SCA-ANS-0050` `Internal Server Error`, null details, body without "secret detail"
   - a blank `@NotBlank` body field (body-only method) → 400 `SCA-ANS-0001` `Invalid request content` with the field's message in `details.errors`
   - a `@Size` path variable that is too short → 400 `SCA-ANS-0001` with the path variable's name in `details.errors`
@@ -75,7 +75,7 @@ Work on `feature/4-hexagonal-layout-archunit-and-error-format`. The integration 
   - the missing path variable → 500 `SCA-ANS-0050` `Internal Server Error`
 
   Verify the cases fail before 4.4, and that `AnsweringApplicationIT` does not see the probe's endpoints (its context has no `ErrorProbeController` bean).
-- [ ] 4.4 Add `GlobalExceptionHandler` extending `ResponseEntityExceptionHandler`, following the reference code in coding-standards §3.2 (D10). It overrides `handleMethodArgumentNotValid`, `handleHandlerMethodValidationException` and `handleExceptionInternal` (keeping the committed-response check), and has a catch-all `@ExceptionHandler(Exception.class)`. It logs every 5xx and unmapped exception at error level. If the real code has to differ from §3.2, update §3.2 in the same commit. Verify that `GlobalExceptionHandlerIT`, `AnsweringHealthIT` and `*ArchitectureTest` pass with `./gradlew :answering:answering-app:integrationTest :answering:answering-app:test`.
+- [x] 4.4 Add `GlobalExceptionHandler` extending `ResponseEntityExceptionHandler`, following the reference code in coding-standards §3.2 (D10). It overrides `handleMethodArgumentNotValid`, `handleHandlerMethodValidationException` and `handleExceptionInternal` (keeping the committed-response check), and has a catch-all `@ExceptionHandler(Exception.class)`. It logs every 5xx and unmapped exception at error level. If the real code has to differ from §3.2, update §3.2 in the same commit. Verify that `GlobalExceptionHandlerIT`, `AnsweringHealthIT` and `*ArchitectureTest` pass with `./gradlew :answering:answering-app:integrationTest :answering:answering-app:test`.
 
 ## 5. Docs
 
