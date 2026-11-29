@@ -32,8 +32,8 @@ Every npm command runs under Node 26.13.1 (design D2): on the host if it has tha
 
 ## 6. Final checks
 
-- [ ] 6.1 Run `./gradlew spotlessApply` and `./gradlew build`; verify it is green
-- [ ] 6.2 Run the web steps exactly as CI does (`npm ci`, `lint`, `typecheck`, `test`, `build` under Node 26.13.1) and `scripts/compose-smoke.sh`; verify both pass, and `git ls-files web docker openspec/changes/9-web-app-shell` lists every new file and no `node_modules` or `dist`
+- [x] 6.1 Run `./gradlew spotlessApply` and `./gradlew build`; verify it is green
+- [x] 6.2 Run the web steps exactly as CI does (`npm ci`, `lint`, `typecheck`, `test`, `build` under Node 26.13.1) and `scripts/compose-smoke.sh`; verify both pass, and `git ls-files web docker openspec/changes/9-web-app-shell` lists every new file and no `node_modules` or `dist`
 
 ## Workflow follow-up
 
