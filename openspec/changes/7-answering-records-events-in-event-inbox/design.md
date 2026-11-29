@@ -139,7 +139,7 @@ The adapter returns `affectedRows == 1`.
 
 The topic comes from `SourceFetchFailed.TOPIC`.
 
-In production and Compose, Answering does not create the ingester's topics, because the writer owns its topic (E1 spec). **Assumed:** if Answering starts before the ingester has created the topic, the Kafka consumer keeps retrying the unknown topic's metadata and starts consuming once the topic exists. The Compose smoke check runs both services, and nothing here couples their start order.
+In production and Compose, Answering does not create the ingester's topics, because the writer owns its topic (E1 spec). **Checked on 2026-11-29:** Answering was started in Compose without the ingester. Its consumer retried the unknown topic's metadata about once a second, logging `UNKNOWN_TOPIC_OR_PARTITION` warnings, and was assigned all three partitions 0.2 s after the ingester finished starting. Nothing here couples their start order. The Compose smoke check alone doesn't show this, because there the ingester usually creates the topic before Answering subscribes.
 
 ### D8. The tests
 All of them are integration tests on `FullContextIntegrationTest`. They produce raw records through a plain `KafkaProducer<String, byte[]>` (String key, byte-array value), with the fixture's headers exactly as committed.
@@ -205,7 +205,7 @@ Why a new rule: the layered rule considers only dependencies between our own pac
 - **[Until #8, a failing record is skipped after Spring Kafka's default handler gives up]** → The handler retries 9 times with no back-off, then logs the record and skips it. A poison message is skipped immediately. Either way the record is lost, which contradicts "nothing is ever lost" in E1, but only on this branch of the path: Answering has no producer of real traffic before E2. #8 replaces the handler and is the next ticket on this path.
 - **[Re-serializing the payload]** → The stored JSON is the contract's JSON, not the producer's bytes. A field the consumer's `ingester-api` version doesn't know would be dropped. Both sides build from one Gradle build and one contract module (ADR 0019), so the versions can't differ in Stage 1.
 - **[Simple class name as event type]** → Renaming an event record changes the stored type for new rows. Renaming a contract record is already a coordinated wire-format change (#5, D10).
-- **[Unknown-topic start-up assumption (D7)]** → If the Compose smoke check or a manual run shows Answering stalling until the ingester creates the topic, it gets `depends_on: ingester` in Compose. That is raised rather than done quietly, because it couples their start order.
+- **[Unknown-topic warnings at start-up (D7)]** → If Answering starts first, it logs a metadata warning about once a second until the ingester creates the topic. This was checked, and it recovers within a second. The warnings are noise, not a failure, so `depends_on` is not needed.
 
 ## Migration Plan
 
