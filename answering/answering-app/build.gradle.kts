@@ -22,6 +22,8 @@ dependencies {
     testFixturesApi("org.springframework.boot:spring-boot-starter-test")
     testFixturesApi("org.testcontainers:testcontainers-postgresql")
     testFixturesApi("org.testcontainers:testcontainers-kafka")
+    // OutagePostgres cuts the database off through a Toxiproxy (#8 design D7).
+    testFixturesApi("org.testcontainers:testcontainers-toxiproxy")
     // RestControllerAbstractTest: MockMvc, and ApiError to read error bodies (implementation does not reach testFixtures).
     testFixturesApi("org.springframework.boot:spring-boot-starter-webmvc-test")
     testFixturesImplementation(project(":answering:answering-api"))
@@ -43,6 +45,9 @@ dependencies {
     // Inbox tests read payloads back with JsonMapper and commit adapter writes with TransactionTemplate.
     "integrationTestImplementation"("tools.jackson.core:jackson-databind")
     "integrationTestImplementation"("org.springframework:spring-tx")
+    // Dead-letter tests look up the context's KafkaTemplate and read the consumer counters from its MeterRegistry.
+    "integrationTestImplementation"("org.springframework.kafka:spring-kafka")
+    "integrationTestImplementation"("io.micrometer:micrometer-core")
 }
 
 // ComposeImagesTest compares the root compose.yaml with TestContainerSupport's images (design D13).

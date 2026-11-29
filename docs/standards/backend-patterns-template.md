@@ -1464,7 +1464,7 @@ public class ProfileService {
 
 ## 10. Event-Driven Architecture
 
-Adopted with changes: Answering consumes the ingester's events with plain Spring Kafka (`@KafkaListener`, `ErrorHandlingDeserializer`, bounded retries, dead-letter topic `{topic}.dlt`). Spring Cloud Stream is not used. See the [system design](../design/system-design.md) §3 and the [ArcPay outbox reference](../reference/arcpay-events-outbox-kb.md).
+Adopted with changes: Answering consumes the ingester's events with plain Spring Kafka (`@KafkaListener`, `ErrorHandlingDeserializer`, retries without limit, and dead-lettering to `{topic}.dlt` only for records that can't be read as an event). Spring Cloud Stream is not used. See the [system design](../design/system-design.md) §3 and the [ArcPay outbox reference](../reference/arcpay-events-outbox-kb.md).
 
 ---
 

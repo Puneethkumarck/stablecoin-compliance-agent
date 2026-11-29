@@ -138,9 +138,9 @@ check_kafka() {
     done
 }
 
-# The ingester creates the topics it writes, since the broker auto-creates none (#5). Three partitions is a placeholder.
-check_ingester_topics() {
-    local topic=source.fetch-failed expected_partitions=3 description partitions
+# Passes when the broker has the topic with that many partitions.
+check_topic() {
+    local topic=$1 expected_partitions=$2 description partitions
     description=$(docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 \
         --describe --topic "$topic" 2>&1) || true
     partitions=$(sed -n 's/.*PartitionCount: *\([0-9]*\).*/\1/p' <<<"$description" | head -n 1)
@@ -149,6 +149,16 @@ check_ingester_topics() {
     else
         fail "kafka has no topic $topic with $expected_partitions partitions: ${description:-no output}"
     fi
+}
+
+# The ingester creates the topics it writes, since the broker auto-creates none (#5). Three partitions is a placeholder.
+check_ingester_topics() {
+    check_topic source.fetch-failed 3
+}
+
+# Answering creates the dead-letter topics it writes, for the same reason (#8). One partition is a placeholder.
+check_answering_topics() {
+    check_topic source.fetch-failed.dlt 1
 }
 
 check_ingester_ports() {
@@ -227,6 +237,7 @@ check_role_isolation
 check_vector_extension
 check_kafka
 check_ingester_topics
+check_answering_topics
 check_ingester_ports
 check_connections
 check_embedding_url

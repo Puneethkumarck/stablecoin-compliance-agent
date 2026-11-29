@@ -29,11 +29,29 @@ spring:
       group-id: answering
       # A new group starts from the earliest offset, so events published before Answering first started are kept.
       auto-offset-reset: earliest
+    # The dead-letter sender's producer, Answering's only one (#8 design D5). Its serializers are set in code.
+    # A failed dead-letter send is retried at once with no backoff, so these timeouts set the pace of those retries:
+    # a few seconds per attempt, well below the consumer's max.poll.interval.ms (Kafka's default, 5 minutes), instead
+    # of the client's default of about two minutes.
+    producer:
+      properties:
+        max.block.ms: 3000
+        request.timeout.ms: 4000
+        delivery.timeout.ms: 5000
 
 sca:
   embedding:
     # Read by EmbeddingPort once E3 adds it (design D6).
     base-url: ${EMBEDDING_BASE_URL:http://localhost:8090}
+  # The consumer retries any failure but a poison record without limit, so an outage never drops or reorders an
+  # event (#8 design D3). The outbox's values: a brief blip is retried quickly, and a long outage costs about one
+  # attempt a minute. The error handler waits on the consumer thread, so the cap must stay below the consumer's
+  # max.poll.interval.ms (Kafka's default, 5 minutes).
+  inbox:
+    retry:
+      initial-interval: 1s
+      multiplier: 2
+      max-interval: 60s
 
 # Health is served on the API port (design D9).
 server:

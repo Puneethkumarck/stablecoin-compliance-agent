@@ -50,6 +50,18 @@ public final class WireRecordProducer {
                 eventId.toString());
     }
 
+    /** The same record without that header. */
+    public static WireRecord withoutHeader(WireRecord wireRecord, String name) {
+        var headers = new HashMap<>(wireRecord.headers());
+        headers.remove(name);
+        return new WireRecord(wireRecord.topic(), wireRecord.key(), Map.copyOf(headers), wireRecord.value());
+    }
+
+    /** The same key and headers with other value bytes, or with no value at all when {@code value} is null. */
+    public static WireRecord withValue(WireRecord wireRecord, byte[] value) {
+        return new WireRecord(wireRecord.topic(), wireRecord.key(), wireRecord.headers(), value);
+    }
+
     /** The same record with one header replaced. */
     public static WireRecord withHeader(WireRecord wireRecord, String name, String value) {
         var headers = new HashMap<>(wireRecord.headers());
