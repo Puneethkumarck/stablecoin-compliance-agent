@@ -22,7 +22,7 @@
 
 ## 5. Docs (D8)
 
-- [ ] 5.1 Update every site in the D8 table to its new rule, citing the owner's decision on #51; verify each site reads as the table's "After" column and `git grep -n "more than documentation"` finds nothing outside `openspec/changes/archive/`
+- [x] 5.1 Update every site in the D8 table to its new rule, citing the owner's decision on #51; verify each site reads as the table's "After" column and `git grep -n "more than documentation"` finds nothing outside `openspec/changes/archive/`
 
 ## 6. CI evidence
 
