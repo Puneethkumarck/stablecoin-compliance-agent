@@ -97,8 +97,7 @@ jobs:
 
       - name: Build
         if: ${{ needs.changes.outputs.gradle != 'false' }}
-        # TEMPORARY (#51 task 6.1): a cold sample with the PR's own cache ignored. Reverted with the cache write.
-        run: ./gradlew build --no-build-cache
+        run: ./gradlew build
 
       - name: Upload test and coverage reports
         if: failure()
