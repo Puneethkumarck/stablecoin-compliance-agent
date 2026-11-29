@@ -557,9 +557,9 @@ FullContextIntegrationTest (abstract, in testFixtures)
   │── @ActiveProfiles("test")
   │── static PostgreSQLContainer + @DynamicPropertySource
   │
-  ├── RestControllerAbstractTest (abstract, in testFixtures)     [future]
+  ├── RestControllerAbstractTest (abstract, Answering's testFixtures)
   │     │── @AutoConfigureMockMvc
-  │     │── MockMvc, assertApiError(), withRole()
+  │     │── MockMvc, assertApiError(), readResponse()   (withRole() in E5)
   │     └── (Controller integration tests extend this)
   │
   └── BusinessTest (abstract, in testFixtures)                   [future]
@@ -603,7 +603,7 @@ The ingester's copy uses `DEFINED_PORT` instead of `RANDOM_PORT`. `RANDOM_PORT` 
 
 ### RestControllerAbstractTest
 
-Extends `FullContextIntegrationTest` and adds MockMvc support for controller tests.
+Extends `FullContextIntegrationTest` and adds MockMvc support for controller tests. It lives in Answering's `testFixtures`, the only deployable with an API. `@AutoConfigureMockMvc` is in `org.springframework.boot.webmvc.test.autoconfigure` (artifact `spring-boot-starter-webmvc-test`), and responses are read with the context's Jackson 3 `JsonMapper`.
 
 ```java
 @AutoConfigureMockMvc
@@ -612,36 +612,43 @@ public abstract class RestControllerAbstractTest extends FullContextIntegrationT
     @Autowired
     protected MockMvc mockMvc;
 
-    protected MockHttpServletRequestBuilder withRole(
-            MockHttpServletRequestBuilder requestBuilder, String role) {
-        return requestBuilder.with(user("user").roles(role.replace("ROLE_", "")));
+    @Autowired
+    private JsonMapper jsonMapper;
+
+    // The response status and an ApiError body with no field-level details.
+    protected void assertApiError(MvcResult mvcResult, HttpStatus status, String code, String message) {
+        assertApiError(mvcResult, status, code, message, null);
     }
 
+    // The response status and an ApiError body whose details hold these field-level errors.
     protected void assertApiError(
-            MvcResult mvcResult, HttpStatus status, String code, String errorMessage) {
-        var expected = ApiError.builder()
-            .code(code)
-            .status(status.getReasonPhrase())
-            .message(errorMessage)
-            .build();
-        var apiError = readResponse(mvcResult, ApiError.class);
-        assertThat(apiError)
-            .usingRecursiveComparison()
-            .ignoringFields("details.documentLink")
-            .ignoringCollectionOrder()
-            .isEqualTo(expected);
+            MvcResult mvcResult, HttpStatus status, String code, String message, Map<String, List<String>> errors) {
+        var expected = new ErrorResponse(status.value(), ApiError.builder()
+                .code(code)
+                .status(status.getReasonPhrase())
+                .message(message)
+                .details(errors == null ? null : ApiError.Detail.builder().errors(errors).build())
+                .build());
+        var actual = new ErrorResponse(mvcResult.getResponse().getStatus(), readResponse(mvcResult, ApiError.class));
+        assertThat(actual)
+                .usingRecursiveComparison()
+                .ignoringFields("body.details.documentLink")
+                .ignoringCollectionOrder()
+                .isEqualTo(expected);
     }
 
-    protected void assertForbiddenApiError(MvcResult mvcResult) {
-        assertApiError(mvcResult, FORBIDDEN, FORBIDDEN_CODE, "Access Denied"); // SCA-ANS-0003, added with security in E5
+    @SneakyThrows
+    protected <T> T readResponse(MvcResult mvcResult, Class<T> type) {
+        return jsonMapper.readValue(mvcResult.getResponse().getContentAsByteArray(), type);
     }
 
-    protected void assertBadRequestApiError(
-            MvcResult mvcResult, String code, String errorMessage) {
-        assertApiError(mvcResult, BAD_REQUEST, code, errorMessage);
-    }
+    private record ErrorResponse(int httpStatus, ApiError body) {}
 }
 ```
+
+Status and body are compared as one object, so a test needs one `assertApiError` call. `withRole()` and `assertForbiddenApiError()` (403 with `SCA-ANS-0003`) arrive with Spring Security in E5.
+
+A test that needs its own endpoints, such as `GlobalExceptionHandlerIT`, declares the controller as a static nested class and adds it with `@Import`. Boot's `TestTypeExcludeFilter` keeps classes nested in test classes out of component scanning, so no other test context gets those endpoints.
 
 ### BusinessTest
 
@@ -845,7 +852,7 @@ final class ArchitectureRules {
 
 ### Real Code and Negative Tests
 
-- `{Deployable}ArchitectureTest` runs every rule on the production classes, imported from the module's jar or class directory the way `{Deployable}RootPackageTest` does. With `java-test-fixtures`, the main classes reach the test classpath as a jar, so import it with `importJar`.
+- `{Deployable}ArchitectureTest` runs every rule on the production classes, imported from the module's jar or class directory by `ArchitectureRules.productionClasses()`, which `{Deployable}RootPackageTest` uses too. With `java-test-fixtures`, the main classes reach the test classpath as a jar, so import it with `importJar`. The root-package rule is in `ArchitectureRules` as well, so both tests use one definition.
 - `{Deployable}ArchitectureRulesTest` runs every rule against test-only fixture classes under `<root>.archfixture.<case>`, with that package as the base, and asserts that the failure report names the fixture class. Fixtures that must pass (for example, a domain class with `@Service` and `@Transactional`) assert that there is no violation. A rule that stops matching its fixture fails its test.
 - Don't use `@AnalyzeClasses`. It imports the test classpath, so the fixtures would break the check on the real code.
 

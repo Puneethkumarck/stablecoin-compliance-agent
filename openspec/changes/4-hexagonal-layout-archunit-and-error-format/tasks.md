@@ -79,12 +79,12 @@ Work on `feature/4-hexagonal-layout-archunit-and-error-format`. The integration 
 
 ## 5. Docs
 
-- [ ] 5.1 The standards were updated during proposal (D13). After implementing:
+- [x] 5.1 The standards were updated during proposal (D13). After implementing:
   - align testing-standards §8 with what was built: mark `RestControllerAbstractTest` as built, document both `assertApiError` overloads and `readResponse`, and note that `withRole()` and `assertForbiddenApiError` arrive with security in E5
   - correct any D13 doc where the real code ended up different from it (handler, rules, test names)
 
   Verify that `grep -rn --include=*.md -E "@Validated|ConstraintViolation|AnalyzeClasses|ClientException|Jacksonized" CLAUDE.md docs | grep -v docs/research` shows only lines that state the new rules.
-- [ ] 5.2 Add any lesson from this ticket to `docs/agents/learning.md` under the matching heading, following its rules (for example, whether `implement(...)` follows superclasses). Verify the file still follows its own format.
+- [x] 5.2 Add any lesson from this ticket to `docs/agents/learning.md` under the matching heading, following its rules (for example, whether `implement(...)` follows superclasses). Verify the file still follows its own format.
 
 ## 6. Finish
 

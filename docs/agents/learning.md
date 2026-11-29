@@ -41,6 +41,7 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 
 ## OpenSpec
 
+- **Before proposing a ticket, look for its branch with `git branch -a --list '*feature/<n>-*'`.** The proposal may already be committed there while `main` shows no change folder. #4's reviewed proposal sat on its feature branch, and checking `openspec/changes/` on `main` reported nothing in progress. (2026-11-29, #4)
 - **Quote any `openspec/config.yaml` rule that contains `#`.** Unquoted, the `#` starts a YAML comment, so the rule reaches agents cut short. The first proposal rule reads only ``Start with a link to the ticket (`Implements``. (2026-11-28, #2)
 
 ## Local environment

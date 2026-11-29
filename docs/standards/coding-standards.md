@@ -372,7 +372,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     // Every other exception Spring MVC raises (404, 405, 415, unreadable body, missing path variable...):
     // keep its status, answer with the reason phrase only.
     @Override
-    protected ResponseEntity<Object> handleExceptionInternal(
+    protected @Nullable ResponseEntity<Object> handleExceptionInternal(
             Exception ex, @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
         if (request instanceof ServletWebRequest servletRequest
                 && servletRequest.getResponse() != null
@@ -436,7 +436,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .orElse(parameter.getParameterName());
     }
 
-    private static ApiError toError(String message, String code, HttpStatus status, Map<String, List<String>> errors) {
+    private static ApiError toError(
+            String message, String code, HttpStatus status, @Nullable Map<String, List<String>> errors) {
         return ApiError.builder()
                 .code(code)
                 .status(status.getReasonPhrase())
