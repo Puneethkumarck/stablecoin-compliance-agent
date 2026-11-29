@@ -23,8 +23,8 @@
 
 ## 5. Persistence adapter
 
-- [ ] 5.1 Test-first (integration-test): `JpaInboxRepositoryAdapterIT`. It calls the port inside a `TransactionTemplate` (D5). Recording an `InboxEvent` gives one row that equals the expected `InboxRow`, compared recursively with the payload read back as JSON. Recording the same event id again returns `false` and leaves the row unchanged. Use fresh event ids per test. Verify both fail on the missing adapter bean, not on anything else.
-- [ ] 5.2 Implement the package-private `EventInboxJpaRepository`, with its native `@Modifying` `INSERT … ON CONFLICT (event_id) DO NOTHING`, and `JpaInboxRepositoryAdapter implements InboxRepository`, which serializes the payload with Boot's `JsonMapper` (D5), and declare the `Clock.systemUTC()` bean in `application/config`. Verify the adapter IT, `AnsweringApplicationIT` and the adapter-visibility ArchUnit rule pass.
+- [x] 5.1 Test-first (integration-test): `JpaInboxRepositoryAdapterIT`. It calls the port inside a `TransactionTemplate` (D5). Recording an `InboxEvent` gives one row that equals the expected `InboxRow`, compared recursively with the payload read back as JSON. Recording the same event id again returns `false` and leaves the row unchanged. Use fresh event ids per test. Verify both fail on the missing adapter bean, not on anything else.
+- [x] 5.2 Implement the package-private `EventInboxJpaRepository`, with its native `@Modifying` `INSERT … ON CONFLICT (event_id) DO NOTHING`, and `JpaInboxRepositoryAdapter implements InboxRepository`, which serializes the payload with Boot's `JsonMapper` (D5), and declare the `Clock.systemUTC()` bean in `application/config`. Verify the adapter IT, `AnsweringApplicationIT` and the adapter-visibility ArchUnit rule pass.
 
 ## 6. Consumer and listener
 
