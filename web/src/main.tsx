@@ -11,3 +11,5 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 );
+
+// Probe for #51: a web-source-only change (this pull request is closed unmerged).
