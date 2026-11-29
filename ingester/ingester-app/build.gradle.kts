@@ -21,6 +21,8 @@ dependencies {
     testFixturesApi("org.springframework.boot:spring-boot-starter-test")
     testFixturesApi("org.testcontainers:testcontainers-postgresql")
     testFixturesApi("org.testcontainers:testcontainers-kafka")
+    // A proxy in front of a dedicated broker, so outage tests can cut Kafka off without changing its address (#6 D5).
+    testFixturesApi("org.testcontainers:testcontainers-toxiproxy")
     // The contract's fixed events and wire-format fixture, for every test tier (project-structure §2).
     testFixturesApi(testFixtures(project(":ingester:ingester-api")))
     // KafkaTopicReader reads the records the publishing tests send.

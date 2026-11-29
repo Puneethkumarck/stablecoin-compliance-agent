@@ -17,9 +17,9 @@
 
 ## 4. A Kafka broker that can be cut off (design D5, D6)
 
-- [ ] 4.1 Add `testcontainers-toxiproxy` (Boot-managed) to the ingester's `testFixturesApi`, and the Toxiproxy image constant to `TestContainerSupport`. Confirm `ghcr.io/shopify/toxiproxy:2.13.0` publishes amd64 and arm64, and verify `compileTestFixturesJava` succeeds
-- [ ] 4.2 integration-test: write `OutageKafkaIT`. A producer on the proxied address succeeds, fails after `cutOff()`, and succeeds again after `restore()` at the same address, while the shared `KAFKA` stays reachable throughout. Implement the `OutageKafka` fixture until it passes
-- [ ] 4.3 Add `FreshDatabaseContext.startWithKafka(bootstrapServers, properties...)`, with `start(...)` delegating to it. Verify `FreshDatabaseContextIT` still passes
+- [x] 4.1 Add `testcontainers-toxiproxy` (Boot-managed) to the ingester's `testFixturesApi`, and the Toxiproxy image constant to `TestContainerSupport`. Confirm `ghcr.io/shopify/toxiproxy:2.13.0` publishes amd64 and arm64, and verify `compileTestFixturesJava` succeeds
+- [x] 4.2 integration-test: write `OutageKafkaIT`. A producer on the proxied address succeeds, fails after `cutOff()`, and succeeds again after `restore()` at the same address, while the shared `KAFKA` stays reachable throughout. Implement the `OutageKafka` fixture until it passes
+- [x] 4.3 Add `FreshDatabaseContext.startWithKafka(bootstrapServers, properties...)`, with `start(...)` delegating to it. Verify `FreshDatabaseContextIT` still passes
 
 ## 5. Outage behaviour (design D7)
 
