@@ -13,8 +13,10 @@ export default defineConfig({
       // A regular expression, so only /answering/... is forwarded, as in nginx; /answeringX is not.
       '^/answering/': {
         target: answeringBaseUrl,
-        // As nginx does: keep the browser's Host and say which prefix Answering was reached under.
+        // As nginx does: keep the browser's Host, send X-Forwarded-For and -Proto, and say which prefix
+        // Answering was reached under.
         changeOrigin: false,
+        xfwd: true,
         headers: { 'X-Forwarded-Prefix': '/answering' },
         rewrite: (path) => path.replace(/^\/answering/, ''),
       },
