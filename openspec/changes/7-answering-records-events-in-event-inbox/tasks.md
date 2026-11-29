@@ -28,14 +28,14 @@
 
 ## 6. Consumer and listener
 
-- [ ] 6.1 Add `TestContainerSupport.createTopics(...)` and call it in `FullContextIntegrationTest`'s static block for `SourceFetchFailed.TOPIC`, with 3 partitions and 1 replica (D7). Add a raw `KafkaProducer<String, byte[]>` helper to the test fixtures that sends a `WireRecord` exactly as given and returns its `RecordMetadata`. Verify `AnsweringKafkaContainerIT` and the existing integration tests still pass.
-- [ ] 6.2 Test-first (integration-test): `SourceFetchFailedInboxIT`.
+- [x] 6.1 Add `TestContainerSupport.createTopics(...)` and call it in `FullContextIntegrationTest`'s static block for `SourceFetchFailed.TOPIC`, with 3 partitions and 1 replica (D7). Add a raw `KafkaProducer<String, byte[]>` helper to the test fixtures that sends a `WireRecord` exactly as given and returns its `RecordMetadata`. Verify `AnsweringKafkaContainerIT` and the existing integration tests still pass.
+- [x] 6.2 Test-first (integration-test): `SourceFetchFailedInboxIT`.
   - `shouldRecordWireFormatRecordOnce` covers ticket AC1. It replays the fixture byte for byte and expects one row with partition and offset from `RecordMetadata`, as one expected object compared recursively.
   - `shouldSkipRedeliveredEventId` covers AC2: two deliveries plus a sentinel with the same key.
   - `shouldNotRecordTypeOutsideContract`, parameterized over an application class and `java.util.HashMap` as `__TypeId__`, each followed by a sentinel (D8, test 3).
 
   Verify all three fail.
-- [ ] 6.3 Implement the package-private consumer configuration in `application/config`: a `DefaultKafkaConsumerFactoryCustomizer` that sets the key and value deserializers, with a type resolver that accepts only `IngesterEvent`'s permitted subclasses (D2) and `SourceFetchFailedListener` in `application/stream` (D4), which builds the command and calls the handler, and nothing else. Verify the three ITs pass and `./gradlew :answering:answering-app:test` (ArchUnit, including the rule from group 2) passes.
+- [x] 6.3 Implement the package-private consumer configuration in `application/config`: a `DefaultKafkaConsumerFactoryCustomizer` that sets the key and value deserializers, with a type resolver that accepts only `IngesterEvent`'s permitted subclasses (D2) and `SourceFetchFailedListener` in `application/stream` (D4), which builds the command and calls the handler, and nothing else. Verify the three ITs pass and `./gradlew :answering:answering-app:test` (ArchUnit, including the rule from group 2) passes.
 - [ ] 6.4 Integration-test (not test-first: 1.2 already set `earliest`): port `FreshDatabaseContext` into Answering's test fixtures, passing `--server.port=0` (D8). Add `shouldRecordEventProducedBeforeGroupFirstJoins` (D8, test 4): produce first, then start a fresh-database context with a fresh group id, and await the row in that database. Verify it passes, and that it fails with `auto-offset-reset: latest` as a temporary local check that is not committed.
 
 ## 7. Docs and final checks
