@@ -25,6 +25,8 @@ testing {
             targets.all {
                 testTask.configure {
                     shouldRunAfter(tasks.test)
+                    // Each fixture is its own build in its own folder, so the fixtures run two at a time (#51).
+                    maxParallelForks = 2
                     inputs.file(versionCatalog)
                     jvmArgumentProviders.add(
                         CommandLineArgumentProvider {
