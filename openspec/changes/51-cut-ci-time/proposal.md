@@ -4,7 +4,7 @@ Implements #51 (E1: Cut CI time and skip checks a change can't affect). Parent e
 
 ## Why
 
-Every pull request that changes code waits about 5 minutes for CI, even one that changes only the web app. Gradle runs every task from scratch, one at a time, with no build cache; the smoke image build runs two cold Gradle builds back to back; and the Gradle build, the smoke check and the evaluation suite all run for changes they cannot be affected by. The ticket measured the time and the owner decided which checks a web-only change may skip (#51, "Owner decisions (2026-11-29)").
+Every pull request that changes code waits about 5 minutes for CI, even one that changes only the web app. Gradle runs every task from scratch, one at a time, with no build cache; the smoke image build runs two Gradle builds one after the other; and the Gradle build, the smoke check and the evaluation suite all run for changes they cannot be affected by. The ticket measured the time and the owner decided which checks a web-only change may skip (#51, "Owner decisions (2026-11-29)").
 
 ## What Changes
 

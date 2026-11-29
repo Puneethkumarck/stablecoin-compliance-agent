@@ -8,7 +8,7 @@ See proposal.md for why. The measurements are in #51.
 - `gradle/actions/setup-gradle@v6` saves a subset of the Gradle user home, which its docs say includes `caches/build-cache-1`, the local build cache. By default it writes only from the default branch; other branches read. A pull request run can restore entries written on `main`, and falls back from its own job's entry to other jobs' entries on the same OS. So a build cache that is on gets carried from `main` to pull requests with no extra cache step. `evaluationTest` never runs on `main`, so its job restores another job's entry, which is enough for dependencies and is never used for its own outputs (D1).
 - `scripts/ci-changes.sh` prints one output, `code`. Both workflows run it in their own `changes` job, and the three required jobs skip on `code == 'false'`. A failed `changes` job leaves the output empty, and empty means "run".
 - The script has no test today.
-- `docker/app.Dockerfile` is one parametrised build (`ARG MODULE`). Compose builds the ingester and Answering from it, so BuildKit sees two different `RUN` steps, and the locked Gradle cache mount runs them one after the other, each cold.
+- `docker/app.Dockerfile` is one parametrised build (`ARG MODULE`). Compose builds the ingester and Answering from it, so BuildKit sees two different `RUN` steps, and the locked Gradle cache mount runs them one after the other. The ticket read both as cold; PR #50's smoke log shows the first took 76 s and the second only 27 s, because it reused the dependencies the first had downloaded into the mount (see the D7 outcome).
 - The root `check` depends on `build-logic`'s `check`, so the convention plugins' TestKit tests run in every `./gradlew build`. TestKit fixtures are separate builds in their own folders, so the root `gradle.properties` doesn't reach them.
 
 ## Goals / Non-Goals
@@ -77,6 +77,8 @@ It runs in two places:
 `docker/app.Dockerfile` gets one `build` stage with no `ARG`, which runs `./gradlew :ingester:ingester-app:bootJar :answering:answering-app:bootJar` once, and two final stages, `ingester` and `answering`, each copying its own jar from it. `compose.yaml` selects them with `build.target`. Both services then ask BuildKit for the same `build` stage, with the same cache key, and BuildKit runs it once. The cache mount keeps `sharing=locked`.
 
 **Decided without the owner:** leave out the optional `type=gha` layer cache. Reason: every pull request changes the build context (`COPY . .`), so the builder stage misses the layer cache whenever Java or Gradle changed, which is the only case where the smoke check now builds those images with real work; the extra moving parts (a buildx container driver, the runtime token action, a CI-only Compose override) cost more than they would save.
+
+**Outcome, measured on CI (2026-11-29):** the shared stage works (one BuildKit vertex, one Gradle run), but it doesn't shorten the image-build phase: 135 s on PR #50 (76 s + 27 s of Gradle) against 132 s here (105 s of Gradle). The cost is the cold Gradle home in Docker (dependency download and the `build-logic` compile), not a duplicated build. Only a new mechanism would cut it, such as building the jars on the runner with the Gradle cache or persisting the cache mount between CI runs. The ticket specifies neither, so the ticket is parked for the owner to choose (task 6.1).
 
 ### D8. Docs that state the skip rule move together
 

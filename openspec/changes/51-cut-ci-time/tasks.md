@@ -27,7 +27,7 @@
 ## 6. CI evidence
 
 - [ ] 6.1 Push one temporary commit with `cache-read-only: false` on the `build` job's `setup-gradle` and wait for its run to finish; verify its `./gradlew build` takes at least 30% less than 270 s and the smoke job's log shows one `bootJar` run and an image build shorter than ~2 min; re-run its `build` job and verify the log shows `FROM-CACHE`; push the revert, and verify all three checks pass on the new head; record the before-and-after table and the run links in the pull request body
-- [ ] 6.2 Open throwaway pull requests into this branch from `probe/51-*` branches, one changing only a `web/src/` file and one only a `web/nginx/` file, and wait for their runs; verify the first reports all three checks passed with `./gradlew build`, smoke and evaluation not run, and the second runs smoke and skips `./gradlew build` and evaluation; record the results in this pull request, then close them and delete their branches
+- [x] 6.2 Open throwaway pull requests into this branch from `probe/51-*` branches, one changing only a `web/src/` file and one only a `web/nginx/` file, and wait for their runs; verify the first reports all three checks passed with `./gradlew build`, smoke and evaluation not run, and the second runs smoke and skips `./gradlew build` and evaluation; record the results in this pull request, then close them and delete their branches
 
 ## 7. Final checks
 
