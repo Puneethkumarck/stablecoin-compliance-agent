@@ -77,6 +77,7 @@ A `DefaultErrorHandler` bean is picked up by Boot's listener container factory c
 - **Visible retries:** a `RetryListener` on the error handler handles each failed delivery attempt of a retryable record. It logs at `WARN` with the topic, partition, offset, attempt number and exception, and it increments `sca.inbox.records.retried{topic}`.
   - A stalled partition is noticed rather than retried silently, which is the consumer's counterpart of the outbox's stuck-record alert.
   - The outage test uses the counter to prove that retries really happened (D7).
+- **One record, one backoff (found during apply):** `setResetStateOnExceptionChange(false)`. During a database outage the root cause flips between a failed rollback and a failed connection, and Spring Kafka's default restarts the backoff at its first interval on every change, so it would never grow toward the cap. `ConsumerErrorHandlingTest.shouldKeepBackingOffWhenFailureChanges` covers it.
 - **Why no limit:** the ticket requires it. A record that gave up would let later events for the same Instrument overtake it, which is the same reasoning that gives the outbox no retry limit.
 
 ### D4. The dead-letter recoverer, counter and topic
@@ -163,6 +164,7 @@ A `DefaultErrorHandler` bean is picked up by Boot's listener container factory c
   - the consumer is sought back to that record's offset
   - the counter is unchanged
   - `KafkaAdmin.initialize()` was called
+- **An attempt limit is caught by the unit test, not the outage IT (found during apply).** With a limit, the handler recovers the good record, but the dead-letter send fails, because its value is an event and the producer takes `byte[]`. The record is sought back and retried, so `DatabaseOutageIT` still passes. `ConsumerErrorHandlingTest.shouldNeverRecoverRetriedRecordHoweverOftenItFails` uses a null value, where a recovery succeeds, and fails with a limit.
 - **Producer unit test:** `DeadLetterKafkaTemplate` on Spring Kafka's `MockProducerFactory`/`MockProducer`. It refuses `source.fetch-failed`, with nothing reaching the mock producer. It refuses `execute`. It sends to `source.fetch-failed.dlt`.
 - **Context IT:**
   - The context's only `KafkaTemplate` refuses a non-`.dlt` topic.

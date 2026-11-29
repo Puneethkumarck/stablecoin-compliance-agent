@@ -51,7 +51,7 @@ The ingester tells Answering about everything through **events on Kafka**, publi
 - **Topic:** each event record carries a `public static final String TOPIC`, named `{entity}.{kebab-past-tense}`.
 - **Event id:** carried as the `X-Event-Id` header, the consumer's key for skipping duplicates.
 - **Contract:** event records live in `ingester-api`, so both sides compile against the same classes and the JSON type header resolves without a schema registry.
-- **Consumer (Answering):** plain Spring Kafka (`@KafkaListener`) with `ErrorHandlingDeserializer`. The listener does one thing: it records the event in an **`event_inbox`** table, skipping an event id it has already seen, and commits. A message that cannot even be deserialized goes to a dead-letter topic `{topic}.dlt` with a counter.
+- **Consumer (Answering):** plain Spring Kafka (`@KafkaListener`) with `ErrorHandlingDeserializer`. The listener does one thing: it records the event in an **`event_inbox`** table, skipping an event id it has already seen, and commits. A **poison record**, one that can't be read as an ingester event, goes at once to the dead-letter topic `{topic}.dlt`, with its original key, value bytes and headers, and the `sca.inbox.records.dead-lettered` counter rises. A record is poison when its value can't be deserialized (including a type outside the contract), when its value is null, or when its `X-Event-Id` is missing or isn't a UUID. The copy is sent by a dead-letter-only sender, which refuses every topic not ending in `.dlt`, and a failed send is retried rather than skipped. **Every other failure**, for example the database being down, is retried without limit with a capped exponential backoff (1 s doubling to 60 s), and the partition waits, so no later event for the key overtakes it. Each failed attempt logs at `WARN` and raises `sca.inbox.records.retried` (#8).
 - **Loading is driven by Answering's database**, not by the listener. A loader claims inbox rows with `SKIP LOCKED` and processes each Instrument's events in order. If one fails (missing bundle, bad Fingerprint, failed insert), it is retried, and then that **Instrument is parked**: its later events wait in the inbox, and other Instruments carry on. Parked Instruments appear in the Daily summary. A dead-letter topic alone could not do this, because Kafka would move on to the Instrument's next event and load a later Version over a missing one.
 - **Outbox tables:** three tables with a service prefix, created by Flyway (`schema-initialization.enabled: false`). Completed records are deleted in production.
 - **Known quirk:** on Spring Boot 4, exclude the Spring Cloud Stream auto-configurations if it reaches the classpath transitively. Spring Cloud Stream itself is not used.
@@ -88,7 +88,7 @@ Rejected: one event per Provision or Passage (Answering would have to assemble p
 
 ### 3.4 What an outage looks like
 
-If Kafka or the ingester is down, Answering keeps answering from what it has loaded. No `source.fetch-succeeded` events arrive, so sources drift to **stale** on Answers, which is the correct signal.
+If Kafka or the ingester is down, Answering keeps answering from what it has loaded. No `source.fetch-succeeded` events arrive, so sources drift to **stale** on Answers, which is the correct signal. If Kafka is down when Answering starts, startup waits up to `KafkaAdmin`'s operation timeout (30 s) while it tries to create its dead-letter topic, then goes on without it; the topic is created on the first poison record after Kafka returns.
 
 ## 4. Entry point and review
 
@@ -269,7 +269,7 @@ A `ChatModelPort` with **one method per role**. Configuration maps each role to 
 
 - **People log in to Answering only:** Spring Security, a session in an HTTP-only cookie, Argon2 password hashes, and sessions stored with Spring Session JDBC. Stage 2 adds OIDC login per Tenant on the same session model.
 - **Operator accounts are separate:** a Reviewer is an `operator_user` in its own table and login realm, not a Tenant user ([ADR 0015](../adr/0015-library-review-is-operator-only.md)).
-- **Between the deployables there are no calls to authenticate.** The ingester may only produce to the event topics and write bundles; Answering may only consume and read bundles. Kafka access control and object storage permissions enforce this in stage 2.
+- **Between the deployables there are no calls to authenticate.** The ingester may only produce to the event topics and write bundles; Answering may consume the event topics, create and produce to its own `*.dlt` topics, and read bundles. Kafka access control and object storage permissions enforce this in stage 2, including Answering's permission to create `*.dlt` topics.
 - Answering checks each bundle's Fingerprint against the event before loading it.
 
 ## 19. Evaluation scoring

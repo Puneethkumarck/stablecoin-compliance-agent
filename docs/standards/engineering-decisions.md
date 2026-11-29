@@ -217,9 +217,9 @@ public class RecordAnswerCommandHandler {
 
 ## ADR-006: Outbox Pattern for Event Publishing
 
-**Status:** Adopted with changes (project ADR [0022](../adr/0022-events-over-kafka-with-version-bundles.md)). The ingester publishes every event through the **namastack transactional outbox** to **Kafka**. Only the ingester produces; Answering only consumes.
+**Status:** Adopted with changes (project ADR [0022](../adr/0022-events-over-kafka-with-version-bundles.md)). The ingester publishes every event through the **namastack transactional outbox** to **Kafka**. Only the ingester produces events; Answering consumes them and produces only to its own dead-letter topics.
 
-**Decision:** The outbox row is written in the same transaction as the pipeline state change it describes (`@Transactional(propagation = MANDATORY)` on the publisher), and a handler drains it to Kafka with retries. Version events are keyed by Official identifier (source events by Official source, rebuild events by rebuild id), carry an `X-Event-Id` header for skipping duplicates, and live as records in `ingester-api`. Outbox tables are created by Flyway, and the outbox retries with capped backoff and no retry limit. The consumer records each event in an inbox table; a database-driven loader processes each Instrument in order and parks one whose event fails. A dead-letter topic takes only messages that cannot be deserialized.
+**Decision:** The outbox row is written in the same transaction as the pipeline state change it describes (`@Transactional(propagation = MANDATORY)` on the publisher), and a handler drains it to Kafka with retries. Version events are keyed by Official identifier (source events by Official source, rebuild events by rebuild id), carry an `X-Event-Id` header for skipping duplicates, and live as records in `ingester-api`. Outbox tables are created by Flyway, and the outbox retries with capped backoff and no retry limit. The consumer records each event in an inbox table; a database-driven loader processes each Instrument in order and parks one whose event fails. A dead-letter topic takes only messages that cannot be deserialized as an event: an unreadable or null value, or a missing or non-UUID `X-Event-Id`. Every other consumer failure is retried without limit, and the partition waits.
 
 **Details:** [system design](../design/system-design.md) §3 and the [ArcPay outbox reference](../reference/arcpay-events-outbox-kb.md). namastack outbox 2.0.0 is pinned, with the checks recorded in PRD §9 (#5).
 
@@ -443,7 +443,7 @@ public class TimebasedId implements Serializable {
 
 ## ADR-017: Observability Stack
 
-**Status:** Adopted with changes. The Spring Cloud Stream `binders` health indicator is dropped (Stream is not used). Kafka and outbox health are in: outbox records pending and oldest failing age on the ingester; consumer lag, inbox depth, parked Instruments and the dead-letter counter on Answering. The error tracker is optional until stage 2.
+**Status:** Adopted with changes. The Spring Cloud Stream `binders` health indicator is dropped (Stream is not used). Kafka and outbox health are in: outbox records pending and oldest failing age on the ingester; consumer lag, inbox depth, parked Instruments, and the dead-letter and retry counters on Answering. The error tracker is optional until stage 2.
 
 **Context:** The backend must be observable in production — metrics, tracing, logging, and error tracking.
 
