@@ -4,14 +4,14 @@ Work on `feature/4-hexagonal-layout-archunit-and-error-format`. The integration 
 
 ## 1. Confirm and add dependencies
 
-- [ ] 1.1 From `spring-boot-dependencies-4.2.x.pom` and Maven Central, confirm (D11, D12):
+- [x] 1.1 From `spring-boot-dependencies-4.2.x.pom` and Maven Central, confirm (D11, D12):
   - the Boot 4.2 artifact for MockMvc auto-configuration (expected `spring-boot-starter-webmvc-test`) and the package of `@AutoConfigureMockMvc`
   - the Jackson 3 mapper type to read responses with
   - that `spring-boot-starter-validation`, `jakarta.validation-api`, `jakarta.persistence-api` and `spring-data-commons` are managed
   - that the Spring Boot Gradle plugin adds `-parameters` to `compileJava` in the deployables (D10). Check `./gradlew :answering:answering-app:compileJava --debug` or the plugin docs for 4.2
 
   Verify by recording each coordinate with the pom line it came from in the PR description notes.
-- [ ] 1.2 Add the dependencies from D12:
+- [x] 1.2 Add the dependencies from D12:
   - `answering-app` `implementation`: `spring-boot-starter-validation`
   - Answering `testFixturesApi`: the MockMvc test artifact
   - Answering `testFixturesImplementation`: `project(":answering:answering-api")`
@@ -25,8 +25,8 @@ Work on `feature/4-hexagonal-layout-archunit-and-error-format`. The integration 
 
 ## 2. Layer packages and ArchUnit rules (both deployables)
 
-- [ ] 2.1 Add `domain`, `application` and `infrastructure` packages, each with a `package-info.java` Javadoc, under `dev.stablecoin.agent.ingester` and `dev.stablecoin.agent.answering` (D8). Verify that `./gradlew compileJava` passes and that `*RootPackageTest` still passes.
-- [ ] 2.2 Unit (`src/test`), test-first. Write each deployable's negative tests (`*ArchitectureRulesTest`) with violating fixtures under `…archfixture.<case>` (D1). Cases:
+- [x] 2.1 Add `domain`, `application` and `infrastructure` packages, each with a `package-info.java` Javadoc, under `dev.stablecoin.agent.ingester` and `dev.stablecoin.agent.answering` (D8). Verify that `./gradlew compileJava` passes and that `*RootPackageTest` still passes.
+- [x] 2.2 Unit (`src/test`), test-first. Write each deployable's negative tests (`*ArchitectureRulesTest`) with violating fixtures under `…archfixture.<case>` (D1). Cases:
   - a class directly in the fixture root that is not the main class
   - dependencies: domain → infrastructure, domain → application, application → infrastructure, infrastructure → application
   - domain → a Spring web class
@@ -37,7 +37,7 @@ Work on `feature/4-hexagonal-layout-archunit-and-error-format`. The integration 
   - the root-package rule applied to an empty class set (must fail, D7). Move that rule from `*RootPackageTest` into `ArchitectureRules` so both tests use one definition
 
   Each test asserts that the failure report names its fixture class (testing-standards §10). Verify they fail to compile or fail before 2.3.
-- [ ] 2.3 Write `ArchitectureRules` in each deployable (D1–D7):
+- [x] 2.3 Write `ArchitectureRules` in each deployable (D1–D7):
   - the membership rule excluding `@SpringBootApplication`
   - the layered rule with optional layers
   - the domain Spring allowlist and the domain JPA rule
@@ -45,7 +45,7 @@ Work on `feature/4-hexagonal-layout-archunit-and-error-format`. The integration 
   - ingester only: the no-controller rule
 
   Each empty-allowed rule calls `allowEmptyShould(true)`. Verify that `./gradlew :ingester:ingester-app:test :answering:answering-app:test --tests '*ArchitectureRulesTest'` passes.
-- [ ] 2.4 Unit (`src/test`): `*ArchitectureTest` applies every rule to the production classes, imported like `*RootPackageTest` (jar or directory). Verify it passes. Then temporarily add a public class in `ingester…infrastructure` implementing a `domain` interface, and a `@RestController` in the ingester. Confirm `./gradlew :ingester:ingester-app:check` fails on each, then remove them (spec: "a REST controller in the ingester fails the build").
+- [x] 2.4 Unit (`src/test`): `*ArchitectureTest` applies every rule to the production classes, imported like `*RootPackageTest` (jar or directory). Verify it passes. Then temporarily add a public class in `ingester…infrastructure` implementing a `domain` interface, and a `@RestController` in the ingester. Confirm `./gradlew :ingester:ingester-app:check` fails on each, then remove them (spec: "a REST controller in the ingester fails the build").
 
 ## 3. Error codes
 

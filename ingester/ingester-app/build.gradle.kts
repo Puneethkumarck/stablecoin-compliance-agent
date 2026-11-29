@@ -20,6 +20,9 @@ dependencies {
     testFixturesApi("org.testcontainers:testcontainers-kafka")
 
     testImplementation(libs.archunit)
+    // Negative-test fixtures only: a JPA entity and a Pageable in the domain. Production has neither.
+    testImplementation("jakarta.persistence:jakarta.persistence-api")
+    testImplementation("org.springframework.data:spring-data-commons")
     // Schema tests read the migrated database with JdbcTemplate; health tests call actuator with RestClient.
     "integrationTestImplementation"("org.springframework:spring-jdbc")
     "integrationTestImplementation"("org.springframework:spring-web")

@@ -1,35 +1,15 @@
 package dev.stablecoin.agent.answering;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static dev.stablecoin.agent.answering.ArchitectureRules.ROOT;
+import static dev.stablecoin.agent.answering.ArchitectureRules.classesInRootPackage;
+import static dev.stablecoin.agent.answering.ArchitectureRules.productionClasses;
 
-import com.tngtech.archunit.core.domain.JavaClasses;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
-import lombok.SneakyThrows;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.jar.JarFile;
 import org.junit.jupiter.api.Test;
 
 class AnsweringRootPackageTest {
 
     @Test
     void shouldKeepEveryClassInRootPackage() {
-        classes().should().resideInAPackage("dev.stablecoin.agent.answering..").check(productionClasses());
-    }
-
-    // The deployable's own production classes, which the test classpath holds as a jar or a directory.
-    @SneakyThrows
-    private static JavaClasses productionClasses() {
-        var location = Path.of(AnsweringApplication.class
-                .getProtectionDomain()
-                .getCodeSource()
-                .getLocation()
-                .toURI());
-        if (Files.isDirectory(location)) {
-            return new ClassFileImporter().importPath(location);
-        }
-        try (var jar = new JarFile(location.toFile())) {
-            return new ClassFileImporter().importJar(jar);
-        }
+        classesInRootPackage(ROOT).check(productionClasses());
     }
 }
