@@ -91,7 +91,7 @@ Added to `scripts/compose-smoke.sh`, run in the first pass and again after the r
 - **Positive control:** `docker compose exec -T web wget -q -T 5 -O - http://answering:8080/actuator/health` returns `"status":"UP"`, so `wget` exists and the container is running.
 - `docker compose exec -T web wget -q -T 5 -O /dev/null http://ingester:8081/actuator/health` fails **and** its output says the name can't be resolved (BusyBox prints `bad address 'ingester'`), so it fails for the right reason.
 - The resolved Compose config of `web` (`docker compose config --format json | jq '.services.web'`), `nginx -T` inside the container and the files under `/usr/share/nginx/html` contain no `ingester` (case-insensitive).
-- The served files contain no Answering address (`answering:8080`, `localhost:8080` or `http://`).
+- The served files contain no Answering address (`answering:`, `localhost` or `:8080`). `http://` alone can't be the test: React's bundle holds the W3C namespace URLs.
 - The address in `nginx -T`'s `proxy_pass` equals the container's `printenv ANSWERING_BASE_URL`, not a hard-coded string.
 
 ### D8. Docs
