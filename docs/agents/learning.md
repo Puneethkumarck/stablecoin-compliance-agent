@@ -29,7 +29,7 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 
 - **To override a setting when starting the app from a test with `SpringApplicationBuilder`, pass it as a `--name=value` argument to `run(...)`, not through `.properties(...)`.** Builder properties are defaults, so `application.yml` wins over them. `FreshDatabaseContext` connected to `localhost:5432` instead of the container until the datasource URL became an argument. (2026-11-29, #5)
 - **Seed a wire-format fixture from a live record, not by hand.** Boot's Jackson 3 `JsonMapper` writes a record's components in declaration order, not alphabetically, so a hand-written `value.json` was wrong. The wire-format IT writes the live record to `build/wire-format/` on a mismatch; copy it from there. (2026-11-29, #5)
-- **An `ERROR` from `OutboxInstanceRegistry` ("terminating connection due to unexpected postmaster exit") at the end of an integration run is shutdown noise, not a failure.** The Testcontainers shutdown hook stops PostgreSQL while Spring's hook is still closing the cached contexts. Assert on output captured while the context is open, as `IngesterEmptyDatabaseStartupIT` does. (2026-11-29, #5)
+- **Assert on log output captured while the context is open, and treat an `ERROR` from `OutboxInstanceRegistry` at the end of an integration run as shutdown noise.** The Testcontainers shutdown hook stops PostgreSQL while Spring's hook is still closing the cached contexts, so the registry logs "terminating connection due to unexpected postmaster exit". `IngesterEmptyDatabaseStartupIT` checks its output before closing. (2026-11-29, #5)
 
 ## Versions and dependencies
 

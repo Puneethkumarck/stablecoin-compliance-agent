@@ -221,7 +221,7 @@ public class RecordAnswerCommandHandler {
 
 **Decision:** The outbox row is written in the same transaction as the pipeline state change it describes (`@Transactional(propagation = MANDATORY)` on the publisher), and a handler drains it to Kafka with retries. Version events are keyed by Official identifier (source events by Official source, rebuild events by rebuild id), carry an `X-Event-Id` header for skipping duplicates, and live as records in `ingester-api`. Outbox tables are created by Flyway, and the outbox retries with capped backoff and no retry limit. The consumer records each event in an inbox table; a database-driven loader processes each Instrument in order and parks one whose event fails. A dead-letter topic takes only messages that cannot be deserialized.
 
-**Details:** [system design](../design/system-design.md) §3 and the [ArcPay outbox reference](../reference/arcpay-events-outbox-kb.md). Confirm the namastack version for Spring Boot 4.2 on Maven Central before pinning.
+**Details:** [system design](../design/system-design.md) §3 and the [ArcPay outbox reference](../reference/arcpay-events-outbox-kb.md). namastack outbox 2.0.0 is pinned, with the checks recorded in PRD §9 (#5).
 
 ---
 
