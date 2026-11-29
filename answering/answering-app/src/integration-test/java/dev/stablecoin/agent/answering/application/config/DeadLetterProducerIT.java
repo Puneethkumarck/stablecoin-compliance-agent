@@ -33,11 +33,11 @@ class DeadLetterProducerIT extends FullContextIntegrationTest {
     void shouldOfferOnlySenderThatRefusesEventTopic() {
         // given
         var templates = context.getBeansOfType(KafkaTemplate.class);
+        assertThat(templates).hasSize(1);
         var template =
                 (KafkaTemplate<String, byte[]>) templates.values().iterator().next();
 
         // when / then
-        assertThat(templates).hasSize(1);
         assertThatThrownBy(() -> template.send(SourceFetchFailed.TOPIC, "some-key", "{}".getBytes(UTF_8)))
                 .isInstanceOf(IllegalArgumentException.class);
     }

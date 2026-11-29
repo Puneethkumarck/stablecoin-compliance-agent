@@ -76,7 +76,7 @@ Answering SHALL create `source.fetch-failed.dlt` at startup, because the broker 
 - **THEN** the Compose smoke check finds the topic `source.fetch-failed.dlt`
 
 ### Requirement: Answering produces only to dead-letter topics
-Every Kafka send Answering makes SHALL go through its dead-letter sender, which SHALL refuse any topic whose name does not end in `.dlt` and SHALL offer no raw access to the producer (system design §18).
+Every Kafka send Answering makes SHALL go through its dead-letter sender, which SHALL refuse any topic whose name does not end in `.dlt` and SHALL refuse the callbacks that hand out the raw producer (system design §18). This is an in-process guard: the template's producer factory stays reachable, because the dead-letter recoverer reads it, and Stage 2 Kafka access control is what enforces the rule.
 
 #### Scenario: A send to a topic that is not a dead-letter topic
 - **WHEN** Answering's dead-letter sender is asked to send a record to `source.fetch-failed`

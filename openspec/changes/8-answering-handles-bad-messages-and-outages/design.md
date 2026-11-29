@@ -37,7 +37,7 @@ Every poison record ends up as a `DeserializationException`, the one non-retryab
 
 - **In the value deserializer**, for a record that has value bytes. The deserializer checks `X-Event-Id` before it deserializes the value. A missing header, or a value that isn't a UUID, throws a `SerializationException`. `ErrorHandlingDeserializer` turns that into a `DeserializationException` that carries the original bytes, exactly as for a bad value or a type outside the contract. The dead-letter copy then has the original value bytes.
 - **At the top of the listener**, for a record whose value is null. kafka-clients skips the deserializer entirely for a null value (Context).
-  - The listener throws `DeserializationException` itself, with null data, for a null value. It does the same for a bad header, which is only reachable alongside a null value.
+  - The listener throws `DeserializationException` itself, with null data, for a null value. It also turns a bad header into the same exception. The deserializer catches that first, so this is a defence for a consumer set up without the check, and a unit test covers it.
   - Its dead-letter copy is a tombstone with the original key and headers, which is still the original record.
   - Without this guard, a null value would throw a retryable exception and stall its partition forever under D3.
 - **The event-id helper.** One public final class, `EventIdHeader`, in `application/stream`, parses the event id from a record's headers. Both the deserializer check (in `application/config`) and the listener use it, so the two packages need a public type. It throws `SerializationException` for a missing or non-UUID header.
@@ -92,7 +92,8 @@ A `DefaultErrorHandler` bean is picked up by Boot's listener container factory c
 - **A failed dead-letter send:**
   - The recoverer waits for the send result and throws on failure.
   - The error handler rethrows, so the offset is not committed. It seeks back, and the next delivery tries to recover again.
-  - `resetStateOnRecoveryFailure` means there is no backoff between recovery attempts, so the pace is set by the producer's timeouts (D5), a few seconds per attempt.
+  - `resetStateOnRecoveryFailure` means the error handler puts no backoff between recovery attempts. A send can fail at once (a missing write permission, or a copy too large once the `kafka_dlt-*` headers are added), so the recoverer pauses for `sca.inbox.retry.initial-interval` before it rethrows. Otherwise the consumer thread would spin. A timed-out send is paced by the producer's timeouts (D5) plus that pause.
+  - Each failed send logs at `WARN` and increments `sca.inbox.records.retried{topic}`, so a poison record stuck on its dead-letter send is visible too. (Found in review, 2026-11-29.)
   - `maxRecoveryFailures` stays at its default (`Integer.MAX_VALUE`) and must never be set. A limit would skip the poison record without keeping it.
 - **A missing dead-letter topic heals itself.** When a dead-letter send fails, the counting recoverer calls `KafkaAdmin.initialize()` before rethrowing. That creates any missing declared topic.
   - If Kafka was unreachable at startup, the topic is created on the first poison record after Kafka returns, and the next attempt succeeds.
@@ -128,7 +129,7 @@ A `DefaultErrorHandler` bean is picked up by Boot's listener container factory c
   - The kinds of poison record: undeserializable, null value, or a missing or non-UUID `X-Event-Id`.
   - Their copy, with its original bytes.
   - The two counters.
-  - Every other failure is retried without limit with a capped backoff, and the partition waits.
+  - Every other failure is retried without limit with a capped backoff, and the partition waits. The error handler sleeps on the consumer thread, so every partition that consumer owns waits with it (found in review, 2026-11-29; with one listener thread that is all of a topic's partitions on that instance).
 - **System design §3.4:** when Kafka is down, Answering's startup waits up to `KafkaAdmin`'s operation timeout (30 s) while it tries to create its dead-letter topic, then starts anyway.
 - **`engineering-decisions.md`:** the outbox row's last sentence gets the same clarification. The observability row's "dead-letter counter on Answering" gains the retry counter.
 - **`backend-patterns-template.md` §10:** "bounded retries" becomes "retries without limit, and dead-lettering only for records that can't be read as an event".

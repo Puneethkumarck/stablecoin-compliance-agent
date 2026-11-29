@@ -162,7 +162,7 @@ class ConsumerErrorHandlingTest {
         // given
         var producer = failingProducer();
         var errorHandler = errorHandler(producer);
-        var expected = new Outcome(List.of(), 0, 0);
+        var expected = new Outcome(List.of(), 0, 1);
 
         // when / then
         assertThatThrownBy(() ->
@@ -182,7 +182,7 @@ class ConsumerErrorHandlingTest {
         var attempts = 20;
         var producer = failingProducer();
         var errorHandler = errorHandler(producer);
-        var expected = new Outcome(List.of(), 0, 0);
+        var expected = new Outcome(List.of(), 0, attempts);
 
         // when
         IntStream.range(0, attempts)

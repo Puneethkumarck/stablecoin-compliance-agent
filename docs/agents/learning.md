@@ -46,6 +46,7 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Spring AI 2.1.0 manages Anthropic Java SDK 3.8.0, not the latest 3.14.0.** Read the resolved version from the dependency tree. (2026-11-28, #2)
 - **Spring AI's pgvector store needs an `EmbeddingModel` bean, and the Anthropic starter provides none.** Stub one in any check that starts both starters. (2026-11-28, #2)
 - **Spring Kafka 4.2's JSON type mapper always trusts `java.lang` and `java.util`, and `addTrustedPackages` only adds to that list.** To accept only contract types, set a `JacksonJsonTypeResolver` on the deserializer, as `KafkaConsumerConfiguration` does. A `java.util.HashMap` type header otherwise deserializes and only fails later, as a `ClassCastException` in the listener. (2026-11-29, #7)
+- **In Spring Kafka 4.2, a failed recovery of a non-retryable record is redelivered on the next poll with no backoff, and `DefaultBackOffHandler` sleeps on the consumer thread, so every partition that consumer owns waits.** A dead-letter send that fails at once (an ACL, a record too large) spins the thread unless the recoverer pauses itself. Review found it after the design assumed producer timeouts set the pace. (2026-11-29, #8)
 - **Boot 4.2's listener container factory ignores a `ConsumerFactory<String, X>` bean, yet that bean still makes Boot's own factory back off.** Boot injects `ConsumerFactory<Object, Object>`. Set deserializers on Boot's factory through a `DefaultKafkaConsumerFactoryCustomizer` instead. (2026-11-29, #7)
 
 ## Git and GitHub

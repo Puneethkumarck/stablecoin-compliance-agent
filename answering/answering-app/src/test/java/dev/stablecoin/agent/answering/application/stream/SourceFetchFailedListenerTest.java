@@ -55,10 +55,25 @@ class SourceFetchFailedListenerTest {
         then(recordInboxEventHandler).shouldHaveNoInteractions();
     }
 
+    // The value deserializer already turns this away; the listener's own check is the defence if it ever doesn't.
+    @Test
+    void shouldRejectBadEventIdAsDeserializationFailure() {
+        // given
+        var record = record(SOME_RECORD_INBOX_EVENT_COMMAND.payload(), "not-a-uuid");
+
+        // when / then
+        assertThatThrownBy(() -> listener.onEvent(record)).isInstanceOf(DeserializationException.class);
+        then(recordInboxEventHandler).shouldHaveNoInteractions();
+    }
+
     private static ConsumerRecord<String, IngesterEvent> record(IngesterEvent value) {
+        return record(value, SOME_EVENT_ID.toString());
+    }
+
+    private static ConsumerRecord<String, IngesterEvent> record(IngesterEvent value, String eventId) {
         var command = SOME_RECORD_INBOX_EVENT_COMMAND;
         var headers = new RecordHeaders();
-        headers.add(EventHeaders.EVENT_ID, SOME_EVENT_ID.toString().getBytes(UTF_8));
+        headers.add(EventHeaders.EVENT_ID, eventId.getBytes(UTF_8));
         return new ConsumerRecord<>(
                 command.topic(),
                 command.partition(),
