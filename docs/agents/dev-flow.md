@@ -14,6 +14,15 @@ Planning lives in GitHub Issues (see `issue-tracker.md`). Each epic is an issue 
 6. **Pull request.** Run `/create-pr`. It fills every sidebar field (reviewers, assignee, labels, project, milestone and the linked ticket) and writes the body, including `Closes #<n>`. CI must pass `build`, the Compose smoke check and `evaluationTest`. A documentation-only pull request reports all three as skipped.
 7. **Archive.** Once review is done, run `/openspec-archive-change <n>-<slug>` as the last commit on the branch. This merges the spec deltas into `openspec/specs/`, so `main` receives the code and the updated living specs together. Merging the PR then closes the ticket.
 
+## Unattended mode
+
+The owner can type `/ticket-loop` (`.claude/skills/ticket-loop/SKILL.md`) to run steps 1–7 for every frontier ticket and merge each PR without them. Two things change:
+
+- **Step 4:** an independent review agent replaces the owner's approval.
+- **After step 7:** the loop merges once `build`, `compose-smoke` and `evaluationTest` pass on the archive commit.
+
+A ticket that needs an owner decision (a change to an ADR, the PRD or the system design) is parked as `ready-for-human` rather than decided. The loop stops when the frontier is empty.
+
 ## Where things live
 
 | What | Where |
