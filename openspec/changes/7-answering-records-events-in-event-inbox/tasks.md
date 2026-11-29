@@ -36,7 +36,7 @@
 
   Verify all three fail.
 - [x] 6.3 Implement the package-private consumer configuration in `application/config`: a `DefaultKafkaConsumerFactoryCustomizer` that sets the key and value deserializers, with a type resolver that accepts only `IngesterEvent`'s permitted subclasses (D2) and `SourceFetchFailedListener` in `application/stream` (D4), which builds the command and calls the handler, and nothing else. Verify the three ITs pass and `./gradlew :answering:answering-app:test` (ArchUnit, including the rule from group 2) passes.
-- [ ] 6.4 Integration-test (not test-first: 1.2 already set `earliest`): port `FreshDatabaseContext` into Answering's test fixtures, passing `--server.port=0` (D8). Add `shouldRecordEventProducedBeforeGroupFirstJoins` (D8, test 4): produce first, then start a fresh-database context with a fresh group id, and await the row in that database. Verify it passes, and that it fails with `auto-offset-reset: latest` as a temporary local check that is not committed.
+- [x] 6.4 Integration-test (not test-first: 1.2 already set `earliest`): port `FreshDatabaseContext` into Answering's test fixtures, passing `--server.port=0` (D8). Add `shouldRecordEventProducedBeforeGroupFirstJoins` (D8, test 4): produce first, then start a fresh-database context with a fresh group id, and await the row in that database. Verify it passes, and that it fails with `auto-offset-reset: latest` as a temporary local check that is not committed.
 
 ## 7. Docs and final checks
 
