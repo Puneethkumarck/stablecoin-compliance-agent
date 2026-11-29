@@ -7,7 +7,7 @@ Defines what continuous integration runs on every push and pull request, and whi
 ## Requirements
 
 ### Requirement: CI builds every push and pull request
-CI SHALL run `./gradlew build` on every push to any branch and on every pull request, and SHALL report failure when the build fails.
+CI SHALL run `./gradlew build` on every push to any branch and on every pull request, unless the change is documentation-only, and SHALL report failure when the build fails.
 
 #### Scenario: Push triggers the build
 - **WHEN** a commit is pushed to any branch
@@ -22,7 +22,7 @@ CI SHALL run `./gradlew build` on every push to any branch and on every pull req
 - **THEN** the CI check is reported as failed
 
 ### Requirement: CI runs the evaluation suite on pull requests
-CI SHALL run `./gradlew evaluationTest` on every pull request, as its own check. It SHALL NOT run, or report a check, for pushes. While the suite has no tests it SHALL need no secret.
+CI SHALL run `./gradlew evaluationTest` on every pull request, as its own check, unless the change is documentation-only. It SHALL NOT run, or report a check, for pushes. While the suite has no tests it SHALL need no secret.
 
 #### Scenario: Pull request triggers evaluation
 - **WHEN** a pull request is opened or updated
@@ -33,7 +33,7 @@ CI SHALL run `./gradlew evaluationTest` on every pull request, as its own check.
 - **THEN** CI neither runs `evaluationTest` nor reports a skipped evaluation check on that commit
 
 ### Requirement: Build and evaluation are required to merge
-A pull request into `main` SHALL NOT be mergeable, by anyone including repository administrators, until both the build check and the evaluation check have passed on its latest commit. The check names SHALL stay stable so the requirement keeps matching them.
+A pull request into `main` SHALL NOT be mergeable, by anyone including repository administrators, until both the build check and the evaluation check have passed on its latest commit. A check skipped because the change is documentation-only counts as passed. The check names SHALL stay stable so the requirement keeps matching them.
 
 #### Scenario: Failing evaluation blocks merge
 - **WHEN** a pull request's evaluation check fails or has not run
@@ -48,7 +48,7 @@ A pull request into `main` SHALL NOT be mergeable, by anyone including repositor
 - **THEN** the checks no longer block the merge
 
 ### Requirement: CI runs the Compose smoke check on every push and pull request
-CI SHALL run a Compose smoke check, as its own check with a stable name, on every push and every pull request. It SHALL start the local system from empty volumes and pass only when every service defines a health check and reports healthy. It SHALL run outside `./gradlew build`.
+CI SHALL run a Compose smoke check, as its own check with a stable name, on every push and every pull request, unless the change is documentation-only. It SHALL start the local system from empty volumes and pass only when every service defines a health check and reports healthy. It SHALL run outside `./gradlew build`.
 
 #### Scenario: Healthy system passes
 - **WHEN** the smoke check starts the local system from empty volumes and every service reports healthy
@@ -99,3 +99,18 @@ The Compose smoke check SHALL restart the local system without removing volumes,
 #### Scenario: Restart keeps everything healthy
 - **WHEN** the local system is restarted without removing volumes and every service becomes healthy with unchanged schema histories
 - **THEN** the restart check passes
+
+### Requirement: Documentation-only changes skip the code checks
+CI SHALL skip the build, the Compose smoke check and the evaluation suite when every file a push or pull request changes is documentation or agent tooling that no build step reads: the `docs/`, `openspec/`, `prototypes/`, `.claude/` and `.agents/` folders, Markdown files in the repository root, and `.gitignore`. Each skipped check SHALL still be reported, as skipped, so a documentation-only pull request is not left waiting on it. When CI cannot tell which files changed, it SHALL run every check.
+
+#### Scenario: A documentation-only pull request skips the code checks
+- **WHEN** a pull request changes only files under `docs/` and `openspec/`
+- **THEN** the build, Compose smoke and evaluation checks are reported as skipped, and the pull request can merge
+
+#### Scenario: Any code change runs every check
+- **WHEN** a pull request changes a documentation file and any other file, such as a Gradle file, a workflow or Markdown under a source folder
+- **THEN** CI runs the build, the Compose smoke check and the evaluation suite
+
+#### Scenario: Unknown changes run every check
+- **WHEN** CI has no base commit to compare with, such as the first push of a new branch, or the comparison fails
+- **THEN** CI runs every check

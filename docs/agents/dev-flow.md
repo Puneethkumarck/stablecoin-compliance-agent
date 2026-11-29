@@ -11,7 +11,7 @@ Planning lives in GitHub Issues (see `issue-tracker.md`). Each epic is an issue 
 3. **Propose.** Run `/openspec-propose <n>-<slug>` and point it at the ticket (`gh issue view <n> --comments`) and its parent epic. It writes `openspec/changes/<n>-<slug>/`, which holds `proposal.md`, the spec deltas, `design.md` and `tasks.md`. `openspec/config.yaml` holds the project rules it applies.
 4. **Review the proposal.** A separate review agent checks the change against the ticket, the ADRs, the system design and the standards. It must be given the files, not our conclusions. The owner then approves it, and corrections go in through `/openspec-update-change`. Commit the approved change folder.
 5. **Apply.** Run `/openspec-apply-change <n>-<slug>`. It works through `tasks.md` on the feature branch, test-first, and commits as it goes.
-6. **Pull request.** Run `/create-pr`. It fills every sidebar field (reviewers, assignee, labels, project, milestone and the linked ticket) and writes the body, including `Closes #<n>`. CI must pass `build`, the Compose smoke check and `evaluationTest`.
+6. **Pull request.** Run `/create-pr`. It fills every sidebar field (reviewers, assignee, labels, project, milestone and the linked ticket) and writes the body, including `Closes #<n>`. CI must pass `build`, the Compose smoke check and `evaluationTest`. A documentation-only pull request reports all three as skipped.
 7. **Archive.** Once review is done, run `/openspec-archive-change <n>-<slug>` as the last commit on the branch. This merges the spec deltas into `openspec/specs/`, so `main` receives the code and the updated living specs together. Merging the PR then closes the ticket.
 
 ## Where things live
