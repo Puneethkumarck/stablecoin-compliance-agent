@@ -10,7 +10,7 @@ After #2 and #3 both deployables build, start, migrate and report health, but no
 
 - **Packages:** `domain/`, `application/` and `infrastructure/` under each deployable's root package (`dev.stablecoin.agent.ingester`, `dev.stablecoin.agent.answering`).
 - **ArchUnit rules in each deployable's `src/test`** (testing-standards §10), run by `check`:
-  - every class sits in one of the three layers, except the deployable's main application class. This rule is not in the ticket. It was added after review to enforce the ticket's packages line (design D3, owner to confirm)
+  - every class sits in one of the three layers, except the deployable's main application class. This rule is not in the ticket. It was added after review to enforce the ticket's packages line (design D3, confirmed by the owner)
   - dependencies point `application → domain ← infrastructure`, and application and infrastructure never depend on each other
   - the domain imports Spring only from `stereotype`, `transaction` and `data.domain`
   - the domain does not use JPA (`jakarta.persistence`). This rule is not in the ticket. The owner added it during proposal, because testing-standards §10 already requires it
@@ -20,7 +20,7 @@ After #2 and #3 both deployables build, start, migrate and report health, but no
 - **Error codes:** an `ErrorCodes` class in each deployable, giving `SCA-ING-NNNN` and `SCA-ANS-NNNN` for numbers 1–9999. The ingester's sits beside its domain exceptions, because it has no controller package.
 - **Answering's error format:** `ApiError(code, status, message, details)` in `answering-api`, and a `GlobalExceptionHandler` in Answering that maps every exception raised while Spring MVC handles a request:
   - an invalid request (a body, path variable, query parameter or header that fails validation) → 400 `SCA-ANS-0001`, with each invalid field or parameter and its messages in `details`
-  - a return value that breaks its own declared constraint → 500 `SCA-ANS-0050`, because it is a server-side defect (not in the ticket; design D10, owner to confirm)
+  - a return value that breaks its own declared constraint → 500 `SCA-ANS-0050`, because it is a server-side defect (not in the ticket; design D10, confirmed by the owner)
   - other request errors that Spring MVC raises keep their HTTP status, with the reason phrase as the message. 404 → `SCA-ANS-0002` and any other 4xx → `SCA-ANS-0001` (confirmed by the owner). Any 5xx → `SCA-ANS-0050`, logged
   - any unmapped exception, which includes every domain exception until E4 maps its own → 500 `SCA-ANS-0050`, with the generic status phrase as the message. It is logged and never exposes details
 - **Only Answering gets a handler,** because the ingester serves no API (ADR 0019). This departs on purpose from the epic's "in each deployable". `docs/plan/epics.md` is corrected to match.

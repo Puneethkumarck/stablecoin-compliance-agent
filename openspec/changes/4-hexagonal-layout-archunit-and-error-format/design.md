@@ -30,11 +30,11 @@ The fixtures live in their own package tree and only in `src/test`, so they neve
 
 ### D2. Rules are duplicated in each deployable, not shared
 
-The two rule classes are near copies. The ingester's adds the no-controller rule. There is no shared domain module (ADR 0019), and a shared test-fixtures module just for ArchUnit would need its own module rules for about a hundred lines. **Owner to confirm.** If the copies start to drift, a `build-logic`-style shared test library is the fallback.
+The two rule classes are near copies. The ingester's adds the no-controller rule. There is no shared domain module (ADR 0019), and a shared test-fixtures module just for ArchUnit would need its own module rules for about a hundred lines. **Confirmed by the owner (2026-11-29).** If the copies start to drift, a `build-logic`-style shared test library is the fallback.
 
 ### D3. Layer membership and the dependency direction
 
-- **Membership:** `classes().should().resideInAnyPackage(<base>.domain.., <base>.application.., <base>.infrastructure..).orShould().beAnnotatedWith(SpringBootApplication.class)`. The main class is part of the checked set, so the rule never matches nothing and needs no `allowEmptyShould`. A rule that excluded the main class instead would match nothing until `ErrorCodes` exists, because javac writes no `package-info.class` for a Javadoc-only `package-info.java`. **Owner to confirm:** the rule is not in the ticket. It enforces the ticket's "packages under each root" line and was added after the first review.
+- **Membership:** `classes().should().resideInAnyPackage(<base>.domain.., <base>.application.., <base>.infrastructure..).orShould().beAnnotatedWith(SpringBootApplication.class)`. The main class is part of the checked set, so the rule never matches nothing and needs no `allowEmptyShould`. A rule that excluded the main class instead would match nothing until `ErrorCodes` exists, because javac writes no `package-info.class` for a Javadoc-only `package-info.java`. **Confirmed by the owner (2026-11-29).** The rule is not in the ticket. It enforces the ticket's "packages under each root" line and was added after the first review.
 - **Direction:** `Architectures.layeredArchitecture().consideringOnlyDependenciesInLayers().withOptionalLayers(true)`, with application and infrastructure each allowed to access only the domain, and the domain allowed to access no layer (testing-standards §10, main form). So application → infrastructure, infrastructure → application, domain → application and domain → infrastructure are all violations, and each gets a negative test.
 
 Spring wires adapters into handlers through the domain ports by component scan, so configuration in `application/config` never needs to name an adapter. If it ever does, the rule says so and the design is revisited. `withOptionalLayers(true)` makes an empty layer acceptable. It is the layered rule's equivalent of `allowEmptyShould`.
@@ -50,9 +50,9 @@ Lombok, the JDK, Jakarta Validation and the `-api` records stay allowed in the d
 
 ### D5. What counts as an adapter
 
-An adapter is a class in `..infrastructure..` that implements an interface declared in `..domain..`, matched with ArchUnit's `implement(...)` predicate. The rule is that such classes are not public. This follows the definition in CLAUDE.md ("Adapters are package-private and reached only through their port") without relying on a naming suffix or a Spring stereotype. JPA entities, Spring Data interfaces and external response models implement no domain interface, so they may stay public. **Owner to confirm.** An alternative is to match `@Repository`/`@Component` classes in infrastructure, but that would also catch configuration-only beans.
+An adapter is a class in `..infrastructure..` that implements an interface declared in `..domain..`, matched with ArchUnit's `implement(...)` predicate. The rule is that such classes are not public. This follows the definition in CLAUDE.md ("Adapters are package-private and reached only through their port") without relying on a naming suffix or a Spring stereotype. JPA entities, Spring Data interfaces and external response models implement no domain interface, so they may stay public. **Confirmed by the owner (2026-11-29).** An alternative is to match `@Repository`/`@Component` classes in infrastructure, but that would also catch configuration-only beans.
 
-It has not been confirmed that `implement(...)` follows interfaces inherited through a superclass. A negative-test fixture whose superclass implements the port settles it (task 2.2). If it does not follow them, the rule uses `JavaClass.getAllRawInterfaces()` through a custom `DescribedPredicate` instead.
+`implement(...)` does follow interfaces inherited through a superclass: the negative-test fixture whose superclass implements the port is reported (task 2.2), so no custom predicate is needed.
 
 ### D6. No REST controllers in the ingester
 
@@ -66,7 +66,7 @@ Every rule that can match no classes today calls `.allowEmptyShould(true)` on it
 
 - Each layer package gets a `package-info.java` with a one-line Javadoc saying what goes there, so the package exists in the source tree before it holds code.
 - Answering: `application/controller/ErrorCodes` and `application/controller/GlobalExceptionHandler` (project-structure §3).
-- Ingester: `domain/exceptions/ErrorCodes`, beside its future domain exceptions (ticket). Domain exceptions still carry no code (coding-standards §2.6). The ingester's codes are for its logs and failure events. The class holds the `code(int)` helper and the numbering ranges in a comment, and no constants yet. Its first code arrives with the first failure it names (#5's fetch failure). Defining codes that nothing uses would only be guesses. **Owner to confirm.** The alternative is to copy Answering's list now.
+- Ingester: `domain/exceptions/ErrorCodes`, beside its future domain exceptions (ticket). Domain exceptions still carry no code (coding-standards §2.6). The ingester's codes are for its logs and failure events. The class holds the `code(int)` helper and the numbering ranges in a comment, and no constants yet. Its first code arrives with the first failure it names (#5's fetch failure). Defining codes that nothing uses would only be guesses. **Confirmed by the owner (2026-11-29).** The alternative is to copy Answering's list now.
 - Both `code(int)` helpers reject numbers outside 1–9999 with `IllegalArgumentException`. coding-standards §2.6 checks only the upper bound, and `code(-1)` would otherwise read `SCA-ANS--001`.
 
 Answering's constants for #4: `BAD_REQUEST_CODE` (0001), `NOT_FOUND_CODE` (0002) and `INTERNAL_ERROR_CODE` (0050). The other codes in coding-standards (0003 forbidden, 0006 idempotency, 0007 conflict, 0051 external service) are reserved in a comment and added with the epics that raise them.
@@ -91,7 +91,7 @@ Answering's constants for #4: `BAD_REQUEST_CODE` (0001), `NOT_FOUND_CODE` (0002)
   - The request name comes from the `@PathVariable`, `@RequestParam` or `@RequestHeader` annotation, read with `MergedAnnotations` so that `@RequestParam("q")` (which sets `value`, not `name`) resolves to `q`. Otherwise it falls back to the Java parameter name. That needs `-parameters`, which the Spring Boot Gradle plugin sets on every `JavaCompile` task (`sca.spring-boot-deployable` applies the plugin). Task 1.1 confirms it.
 - `@ExceptionHandler(Exception.class)` → 500, `SCA-ANS-0050`, `Internal Server Error`. The exception is logged at error level.
 
-The 404/4xx/5xx code choice was confirmed by the owner. **Owner to confirm:** a return-value violation is a 500, not a 400. It is the server's own defect, and Spring itself reports it as 500. It is not in the ticket.
+The 404/4xx/5xx code choice was confirmed by the owner. **Confirmed by the owner (2026-11-29).** A return-value violation is a 500, not a 400. It is the server's own defect, and Spring itself reports it as 500. It is not in the ticket.
 
 *Security exceptions:* the catch-all would answer `AccessDeniedException` with 500. Nothing uses method security until E5, which maps `AccessDeniedException` (403 `SCA-ANS-0003`) and `AuthenticationException` (401) first. The reference code in coding-standards §3.2 carries that note.
 
