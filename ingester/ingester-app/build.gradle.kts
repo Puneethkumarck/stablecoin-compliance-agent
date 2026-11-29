@@ -30,6 +30,8 @@ dependencies {
     // Negative-test fixtures only: a JPA entity and a Pageable in the domain. Production has neither.
     testImplementation("jakarta.persistence:jakarta.persistence-api")
     testImplementation("org.springframework.data:spring-data-commons")
+    // Negative-test fixture for the application-persistence rule: a listener holding a JdbcTemplate.
+    testImplementation("org.springframework:spring-jdbc")
     // Schema tests read the migrated database with JdbcTemplate; health tests call actuator with RestClient.
     "integrationTestImplementation"("org.springframework:spring-jdbc")
     "integrationTestImplementation"("org.springframework:spring-web")

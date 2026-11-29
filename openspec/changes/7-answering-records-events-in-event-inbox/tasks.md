@@ -2,13 +2,13 @@
 
 ## 1. Dependencies and configuration
 
-- [ ] 1.1 Add `spring-boot-starter-kafka` and `spring-boot-starter-data-jpa` to `answering-app`, replacing `spring-boot-starter-jdbc`. Add `testFixtures(project(":ingester:ingester-api"))` and `org.apache.kafka:kafka-clients` to `testFixturesApi`, `tools.jackson.core:jackson-databind` and `spring-tx` to `integrationTestImplementation`, and `spring-jdbc` to `testImplementation` (design D1, D9). Verify `./gradlew :answering:answering-app:dependencies --configuration runtimeClasspath` resolves, and that the module-rule tests still pass (`./gradlew :build-logic:test`, or whatever task runs the module rules).
-- [ ] 1.2 In the main `application.yml`, set `spring.jpa.open-in-view: false`, `spring.jpa.hibernate.ddl-auto: validate`, `spring.kafka.consumer.group-id: answering` and `spring.kafka.consumer.auto-offset-reset: earliest`, and replace the stale "#7 adds it" comment (D1, D3). Verify `AnsweringApplicationIT` still starts the context.
+- [x] 1.1 Add `spring-boot-starter-kafka` and `spring-boot-starter-data-jpa` to `answering-app`, replacing `spring-boot-starter-jdbc`. Add `testFixtures(project(":ingester:ingester-api"))` and `org.apache.kafka:kafka-clients` to `testFixturesApi`, `tools.jackson.core:jackson-databind` and `spring-tx` to `integrationTestImplementation`, and `spring-jdbc` to `testImplementation` (design D1, D9). Verify `./gradlew :answering:answering-app:dependencies --configuration runtimeClasspath` resolves, and that the module-rule tests still pass (`./gradlew :build-logic:test`, or whatever task runs the module rules).
+- [x] 1.2 In the main `application.yml`, set `spring.jpa.open-in-view: false`, `spring.jpa.hibernate.ddl-auto: validate`, `spring.kafka.consumer.group-id: answering` and `spring.kafka.consumer.auto-offset-reset: earliest`, and replace the stale "#7 adds it" comment (D1, D3). Verify `AnsweringApplicationIT` still starts the context.
 
 ## 2. Architecture rule: no persistence in the application layer
 
-- [ ] 2.1 Test-first (unit): add the `applicationjdbc` and `applicationjpa` negative fixtures to Answering and the `applicationjdbc` fixture to the ingester, with their rows in each `*ArchitectureRulesTest`. They reference the not-yet-written rule, so the red step is a compile failure of `compileTestJava` (D9).
-- [ ] 2.2 Add `applicationDoesNotUsePersistence(base)` to both `ArchitectureRules`, and run it on production classes in both `*ArchitectureTest`s. Verify `./gradlew :answering:answering-app:test :ingester:ingester-app:test` passes, with the negative tests reporting their fixtures.
+- [x] 2.1 Test-first (unit): add the `applicationjdbc` and `applicationjpa` negative fixtures to Answering and the `applicationjdbc` fixture to the ingester, with their rows in each `*ArchitectureRulesTest`. They reference the not-yet-written rule, so the red step is a compile failure of `compileTestJava` (D9).
+- [x] 2.2 Add `applicationDoesNotUsePersistence(base)` to both `ArchitectureRules`, and run it on production classes in both `*ArchitectureTest`s. Verify `./gradlew :answering:answering-app:test :ingester:ingester-app:test` passes, with the negative tests reporting their fixtures.
 
 ## 3. The `event_inbox` table
 

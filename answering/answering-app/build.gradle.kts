@@ -11,7 +11,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-validation")
-    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    // JPA for the inbox adapter (brings JDBC); Spring Kafka for the inbox listener (design D1).
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.springframework.boot:spring-boot-starter-kafka")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
@@ -23,16 +25,24 @@ dependencies {
     // RestControllerAbstractTest: MockMvc, and ApiError to read error bodies (implementation does not reach testFixtures).
     testFixturesApi("org.springframework.boot:spring-boot-starter-webmvc-test")
     testFixturesImplementation(project(":answering:answering-api"))
+    // The contract's fixed events and wire-format fixture, and Kafka's clients for the raw producer and topic setup.
+    testFixturesApi(testFixtures(project(":ingester:ingester-api")))
+    testFixturesApi("org.apache.kafka:kafka-clients")
 
     testImplementation(libs.archunit)
     // Negative-test fixtures only: a JPA entity and a Pageable in the domain. Production has neither.
     testImplementation("jakarta.persistence:jakarta.persistence-api")
     testImplementation("org.springframework.data:spring-data-commons")
+    // Negative-test fixture for the application-persistence rule: a listener holding a JdbcTemplate.
+    testImplementation("org.springframework:spring-jdbc")
     // Schema tests read the migrated database with JdbcTemplate; health tests call actuator with RestClient.
     "integrationTestImplementation"("org.springframework:spring-jdbc")
     "integrationTestImplementation"("org.springframework:spring-web")
     // The error-format probe controller's constraints; the validation starter reaches this suite only at runtime.
     "integrationTestImplementation"("jakarta.validation:jakarta.validation-api")
+    // Inbox tests read payloads back with JsonMapper and commit adapter writes with TransactionTemplate.
+    "integrationTestImplementation"("tools.jackson.core:jackson-databind")
+    "integrationTestImplementation"("org.springframework:spring-tx")
 }
 
 // ComposeImagesTest compares the root compose.yaml with TestContainerSupport's images (design D13).

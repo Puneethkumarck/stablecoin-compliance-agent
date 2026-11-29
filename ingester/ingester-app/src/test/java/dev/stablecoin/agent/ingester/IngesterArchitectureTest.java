@@ -2,6 +2,7 @@ package dev.stablecoin.agent.ingester;
 
 import static dev.stablecoin.agent.ingester.ArchitectureRules.ROOT;
 import static dev.stablecoin.agent.ingester.ArchitectureRules.adaptersArePackagePrivate;
+import static dev.stablecoin.agent.ingester.ArchitectureRules.applicationDoesNotUsePersistence;
 import static dev.stablecoin.agent.ingester.ArchitectureRules.classesSitInLayers;
 import static dev.stablecoin.agent.ingester.ArchitectureRules.domainDoesNotUseJpa;
 import static dev.stablecoin.agent.ingester.ArchitectureRules.domainUsesOnlyAllowedSpring;
@@ -35,6 +36,11 @@ class IngesterArchitectureTest {
     @Test
     void shouldKeepJpaOutOfTheDomain() {
         domainDoesNotUseJpa(ROOT).check(PRODUCTION);
+    }
+
+    @Test
+    void shouldKeepPersistenceOutOfTheApplicationLayer() {
+        applicationDoesNotUsePersistence(ROOT).check(PRODUCTION);
     }
 
     @Test

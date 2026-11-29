@@ -3,6 +3,7 @@ package dev.stablecoin.agent.ingester;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.stablecoin.agent.ingester.archfixture.applicationjdbc.application.ListenerUsingJdbc;
 import dev.stablecoin.agent.ingester.archfixture.applicationtoinfrastructure.application.ApplicationUsingInfrastructure;
 import dev.stablecoin.agent.ingester.archfixture.controller.application.FixtureControllerAdvice;
 import dev.stablecoin.agent.ingester.archfixture.controller.application.FixtureRestController;
@@ -34,6 +35,10 @@ class IngesterArchitectureRulesTest {
 
     static List<Arguments> violations() {
         return List.of(
+                violation(
+                        "applicationjdbc",
+                        ArchitectureRules::applicationDoesNotUsePersistence,
+                        ListenerUsingJdbc.class),
                 violation("outsidelayers", ArchitectureRules::classesSitInLayers, StrayClass.class),
                 violation(
                         "domaintoinfrastructure",

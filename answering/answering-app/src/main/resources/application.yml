@@ -15,9 +15,20 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/answering}
     username: ${DB_USERNAME:answering}
     password: ${DB_PASSWORD:answering}
-  # Read by Spring Kafka once #7 adds it; set now so every configured address is in one place.
+  # Flyway owns the schema; Hibernate only checks its entities against it (engineering-decisions, JPA rows).
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  # The inbox listener's consumer (design D2, D3). Its deserializers are set in code from Boot's JsonMapper
+  # (KafkaConsumerConfiguration), so they are not configured here.
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    consumer:
+      # One consumer group for all of Answering.
+      group-id: answering
+      # A new group starts from the earliest offset, so events published before Answering first started are kept.
+      auto-offset-reset: earliest
 
 sca:
   embedding:
