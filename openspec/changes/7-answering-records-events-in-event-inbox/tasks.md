@@ -40,8 +40,8 @@
 
 ## 7. Docs and final checks
 
-- [ ] 7.1 Update E1's "Done when" in `docs/plan/epics.md` to the tested chain in D10. Verify the text names the four checks.
-- [ ] 7.2 Run `./gradlew spotlessApply`, then `DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock ./gradlew build`. Verify `BUILD SUCCESSFUL`, and that the integration-test report includes the new tests by count (not just success), with the JaCoCo gate green.
+- [x] 7.1 Update E1's "Done when" in `docs/plan/epics.md` to the tested chain in D10. Verify the text names the four checks.
+- [x] 7.2 Run `./gradlew spotlessApply`, then `DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock ./gradlew build`. Verify `BUILD SUCCESSFUL`, and that the integration-test report includes the new tests by count (not just success), with the JaCoCo gate green.
 - [ ] 7.3 Run the Compose smoke check locally (`docker compose up` from empty volumes, then every service healthy). Verify Answering reports healthy and its log shows the `answering` group assigned partitions of `source.fetch-failed`. If it stalls before the ingester creates the topic, raise it as in design D7 rather than adding `depends_on`.
 
 ## Workflow follow-up
