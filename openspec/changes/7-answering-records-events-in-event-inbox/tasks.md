@@ -12,8 +12,8 @@
 
 ## 3. The `event_inbox` table
 
-- [ ] 3.1 Test-first (integration-test): extend `AnsweringSchemaMigrationIT` with `shouldCreateEventInboxColumns`. It reads `information_schema.columns` and the primary key for `event_inbox` and compares them with the expected names and types from D6 (no `tenant_id`, no `generation_id`). Verify it fails.
-- [ ] 3.2 Add `V2__7_create_event_inbox.sql` (D6), and the package-private `EventInboxEntity` in `infrastructure/persistence` with native `uuid` id, `@JdbcTypeCode(SqlTypes.JSON)` payload and `@ToString(onlyExplicitlyIncluded = true)` on the id. Verify the schema test passes, `MigrationNamingTest` passes, and `ddl-auto: validate` accepts the entity (`AnsweringApplicationIT`).
+- [x] 3.1 Test-first (integration-test): extend `AnsweringSchemaMigrationIT` with `shouldCreateEventInboxColumns`. It reads `information_schema.columns` and the primary key for `event_inbox` and compares them with the expected names and types from D6 (no `tenant_id`, no `generation_id`). Verify it fails.
+- [x] 3.2 Add `V2__7_create_event_inbox.sql` (D6), and the package-private `EventInboxEntity` in `infrastructure/persistence` with native `uuid` id, `@JdbcTypeCode(SqlTypes.JSON)` payload and `@ToString(onlyExplicitlyIncluded = true)` on the id. Verify the schema test passes, `MigrationNamingTest` passes, and `ddl-auto: validate` accepts the entity (`AnsweringApplicationIT`).
 
 ## 4. Domain: record inbox event
 
