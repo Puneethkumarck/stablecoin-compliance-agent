@@ -103,7 +103,7 @@ The owner confirmed design D2, D3 and D4 on 2026-11-29.
 ## 8. Final checks
 
 - [x] 8.1 Run `./gradlew spotlessApply`, then `DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock ./gradlew build`. Verify `BUILD SUCCESSFUL`, and that the ingester's test counts went up by the new tests (learnings: check counts, not just success).
-- [ ] 8.2 Add a check to `scripts/compose-smoke.sh` that `source.fetch-failed` exists on the Compose broker with three partitions, then run it. Verify every check passes, the ingester's health and the new topic check included.
+- [x] 8.2 Add a check to `scripts/compose-smoke.sh` that `source.fetch-failed` exists on the Compose broker with three partitions, then run it. Verify every check passes, the ingester's health and the new topic check included.
 - [x] 8.3 Run `openspec validate 5-ingester-publishes-source-fetch-failed-through-the-outbox --strict`. Verify that it passes.
 
 ## Workflow follow-up
