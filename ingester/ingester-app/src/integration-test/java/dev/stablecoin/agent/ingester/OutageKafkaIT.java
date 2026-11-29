@@ -56,6 +56,9 @@ class OutageKafkaIT {
         try {
             producer.send(new ProducerRecord<>(topic, "key", "value")).get(3, TimeUnit.SECONDS);
             return true;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return false;
         } catch (Exception ex) {
             return false;
         }
@@ -75,6 +78,9 @@ class OutageKafkaIT {
         try (var admin = admin(bootstrapServers)) {
             admin.listTopics().names().get(5, TimeUnit.SECONDS);
             return true;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return false;
         } catch (Exception ex) {
             return false;
         }

@@ -59,7 +59,7 @@ Production values go under `spring.kafka.producer.properties`:
 | `delivery.timeout.ms` | 5000 (Kafka requires at least `linger.ms` + `request.timeout.ms`) |
 | send wait (`sca.outbox.send-timeout`) | 10 s, the value system design §3.1 states |
 
-- **Startup check:** a package-private check in the producer configuration builds `new ProducerConfig(props)` from the producer properties, so unset keys take Kafka's defaults and string values are parsed. It fails startup when `delivery.timeout.ms` is not below the send wait, so a later tuning edit can't silently bring the duplicate back. A unit test covers it.
+- **Startup check:** a package-private check in the producer configuration parses the producer properties with Kafka's own definition (`ProducerConfig.configDef().parse(...)`), so unset keys take Kafka's defaults and string values are parsed, without the config dump a `ProducerConfig` logs. It fails startup when `delivery.timeout.ms` is not below the send wait, so a later tuning edit can't silently bring the duplicate back. A unit test covers it.
 - **The residual case:** when the delivery timeout passes, Kafka also expires batches that are still in flight. A request the broker has already written can therefore be reported as failed and then re-sent, which gives at-least-once delivery with the same `X-Event-Id`. Answering skips those by event id (system design §3.1, #7).
   - The rule removes only the copies the producer would add on its own.
   - A 4 s `request.timeout.ms` is below Kafka's advice for replicated clusters (above `replica.lag.time.max.ms`, 30 s). It suits the single Stage 1 broker; revisit it with the Stage 2 cluster.
@@ -69,8 +69,8 @@ Production values go under `spring.kafka.producer.properties`:
 ### D3. Delivery settings as one properties record
 
 `@ConfigurationProperties("sca.outbox")`, `record OutboxDeliveryProperties(Duration sendTimeout, Duration stuckAfter)`, package-private in `infrastructure/messaging`:
-- `sendTimeout` defaults to 10 s.
-- `stuckAfter` defaults to 5 minutes.
+- `sendTimeout` defaults to 10 s (`@DefaultValue`).
+- `stuckAfter` defaults to 5 minutes (`@DefaultValue`).
 - Both values are set in the main `application.yml`, so the defaults can be seen there.
 
 The handler takes them through its constructor in place of the `SEND_TIMEOUT_SECONDS` constant.
@@ -89,7 +89,7 @@ Decided here:
 - **What "time spent failing" means:** it is measured from `createdAt`, because namastack keeps no first-failure timestamp. A record is first attempted within a polling interval of its commit, so the two differ by seconds. The one exception is a record held behind an earlier failing one. It isn't attempted at all while held, so it raises nothing until it is first in line. If it then fails, its age includes the wait. That is fine, because the event is that late.
 - **Counter, not gauge:** each stuck attempt counts once. With the 60 s cap, a stuck record adds about one a minute, so "rate above zero" is the alert. A gauge of currently stuck records would need state shared across instances, and an outbox-table query, for no gain at Stage 1.
 - **Default of 5 minutes:** that is about ten failed attempts: a 1 s backoff doubling and about 5 s per failed send, with the last three or four at the 60 s cap. Short Kafka restarts (well under a minute) don't alert, and a real outage alerts within minutes. It is a placeholder until operations has real numbers.
-- **The `Clock`:** a `Clock.systemUTC()` bean in a package-private messaging configuration. No `Clock` bean exists yet.
+- **The `Clock`:** a `Clock.systemUTC()` bean in `application/config`, the ingester's one clock, since none existed yet. Later components inject the same bean.
 
 ### D5. Making Kafka unreachable: Toxiproxy in front of a dedicated broker
 
@@ -146,7 +146,7 @@ sca.outbox.send-timeout=3s
 
 ### D8. The production-configuration criterion is a unit test
 
-`OutboxConfigurationTest` in `src/test` loads the main `application.yml` with `YamlPropertySourceLoader`. It binds namastack's `OutboxProperties`, `OutboxDeliveryProperties` and the `spring.kafka.producer.properties` map with a `Binder`, then asserts the D1, D2 and D3 values with one recursive comparison. A second case layers `application-test.yml` on top and asserts that the limit and ordering are unchanged and that the delays are under a second. This reads the files themselves, with no profile resolution involved.
+`OutboxConfigurationTest` in `src/test` loads the main `application.yml` with `YamlPropertySourceLoader`. It reads the namastack, `sca.outbox` and `spring.kafka.producer.properties` keys with a `Binder`, then asserts the D1, D2 and D3 values with one recursive comparison. Each key is read as the string written in the file, not bound to its settings class, because namastack's defaults equal several production values and would hide a missing key. A second case layers `application-test.yml` on top and asserts that the limit and ordering are unchanged and that the delays are under a second. This reads the files themselves, with no profile resolution involved.
 
 ## Decided without the owner
 

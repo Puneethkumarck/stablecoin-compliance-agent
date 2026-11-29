@@ -51,6 +51,10 @@ class KafkaOutboxHandlerTest {
 
     private static final String STUCK_LOG = "has been failing for";
 
+    /** The stuck-record line for SOME_METADATA's record six minutes after it was published, at its eighth failure. */
+    private static final String SOME_STUCK_LINE = "ERROR Outbox record some-record-id with key eu-cellar for topic"
+            + " source.fetch-failed has been failing for PT6M, failure 8";
+
     private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @Mock
@@ -125,12 +129,12 @@ class KafkaOutboxHandlerTest {
     }
 
     @Test
-    void shouldNotReportStuckRecordWhenFailingForLessThanStuckTime(CapturedOutput output) {
+    void shouldNotReportStuckRecordWhenFailingForExactlyStuckTime(CapturedOutput output) {
         // given
         given(kafkaTemplate.send(expectedRecord()))
                 .willReturn(CompletableFuture.failedFuture(new KafkaException("Broker unavailable")));
         var handler = handlerAt(SOME_CREATED_AT.plus(Duration.ofMinutes(5)));
-        var expected = new FailureOutcome(EventSendException.class, 0.0, false);
+        var expected = new FailureOutcome(EventSendException.class, 0.0, null);
 
         // when
         var thrown = catchThrowable(() -> handler.handle(SOME_SOURCE_FETCH_FAILED, SOME_METADATA));
@@ -146,17 +150,13 @@ class KafkaOutboxHandlerTest {
                 .willReturn(CompletableFuture.failedFuture(new KafkaException("Broker unavailable")));
         var handler = handlerAt(SOME_CREATED_AT.plus(Duration.ofMinutes(6)));
         var metadata = metadata(Map.of(EVENT_ID_CONTEXT_KEY, SOME_EVENT_ID), 7);
-        var expected = new FailureOutcome(EventSendException.class, 1.0, true);
+        var expected = new FailureOutcome(EventSendException.class, 1.0, SOME_STUCK_LINE);
 
         // when
         var thrown = catchThrowable(() -> handler.handle(SOME_SOURCE_FETCH_FAILED, metadata));
 
         // then
         assertThat(outcome(thrown, output)).usingRecursiveComparison().isEqualTo(expected);
-        assertThat(output)
-                .contains("ERROR")
-                .contains("Outbox record some-record-id with key eu-cellar for topic source.fetch-failed has been"
-                        + " failing for PT6M, failure 8");
     }
 
     @Test
@@ -164,7 +164,7 @@ class KafkaOutboxHandlerTest {
         // given
         var handler = handlerAt(SOME_CREATED_AT.plus(Duration.ofMinutes(6)));
         var withoutEventId = metadata(Map.of(), 7);
-        var expected = new FailureOutcome(NullPointerException.class, 1.0, true);
+        var expected = new FailureOutcome(NullPointerException.class, 1.0, SOME_STUCK_LINE);
 
         // when
         var thrown = catchThrowable(() -> handler.handle(SOME_SOURCE_FETCH_FAILED, withoutEventId));
@@ -182,10 +182,18 @@ class KafkaOutboxHandlerTest {
                 .find(KafkaOutboxHandler.STUCK_RECORDS_METRIC)
                 .tag("topic", "source.fetch-failed")
                 .counter();
-        return new FailureOutcome(
-                thrown.getClass(),
-                counter == null ? 0.0 : counter.count(),
-                output.getAll().contains(STUCK_LOG));
+        return new FailureOutcome(thrown.getClass(), counter == null ? 0.0 : counter.count(), stuckLine(output));
+    }
+
+    /** The stuck-record line as its level and message, without the logger's prefix; null when none was logged. */
+    private static String stuckLine(CapturedOutput output) {
+        return output.getAll()
+                .lines()
+                .filter(line -> line.contains(STUCK_LOG))
+                .map(line -> (line.contains(" ERROR ") ? "ERROR " : "NOT-ERROR ")
+                        + line.substring(line.indexOf("Outbox record")))
+                .findFirst()
+                .orElse(null);
     }
 
     private static OutboxRecordMetadata metadata(Map<String, String> context, int failureCount) {
@@ -206,5 +214,5 @@ class KafkaOutboxHandlerTest {
         return record;
     }
 
-    private record FailureOutcome(Class<?> thrown, double stuckCount, boolean stuckLogged) {}
+    private record FailureOutcome(Class<?> thrown, double stuckCount, String stuckLine) {}
 }

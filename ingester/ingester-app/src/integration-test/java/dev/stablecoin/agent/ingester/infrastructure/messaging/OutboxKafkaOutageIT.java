@@ -68,7 +68,8 @@ class OutboxKafkaOutageIT {
                     .get(1);
             outage.restore();
             var jsonMapper = outage.fresh().context().getBean(JsonMapper.class);
-            var reasons = outage.topic().awaitRecords(key, 2).stream()
+            outage.topic().awaitRecords(key, 2);
+            var reasons = outage.topic().recordsWithinBoundedWait(key).stream()
                     .map(record -> jsonMapper
                             .readValue(record.value(), SourceFetchFailed.class)
                             .reason())

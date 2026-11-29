@@ -8,12 +8,12 @@
 
 ## 2. Producer-timeout rule (design D2)
 
-- [x] 2.1 unit: test that the producer-timeout check rejects a `delivery.timeout.ms` that is not below the send wait (read through `new ProducerConfig(props)`, so defaults and string values count) and accepts the production values. Implement it in the producer configuration so startup fails on a breach. Verify the test passes and `IngesterApplicationIT` still starts
+- [x] 2.1 unit: test that the producer-timeout check rejects a `delivery.timeout.ms` that is not below the send wait (parsed with `ProducerConfig.configDef()`, so defaults and string values count) and accepts the production values. Implement it in the producer configuration so startup fails on a breach. Verify the test passes and `IngesterApplicationIT` still starts
 
 ## 3. Handler: configurable wait and stuck-record alert (design D3, D4)
 
 - [x] 3.1 unit: extend `KafkaOutboxHandlerTest`. A failure younger than `stuckAfter` rethrows with no count and no stuck-record log. A failure older than it, from the send or from before it (missing event id), rethrows, increments `sca.outbox.records.stuck{topic}` once and logs at `ERROR` with the record id, key, topic and failure count. The send waits the configured `sendTimeout`. Use a fixed `Clock` and a `SimpleMeterRegistry`. Watch the tests fail
-- [x] 3.2 Inject `OutboxDeliveryProperties`, `Clock` and `MeterRegistry` into `KafkaOutboxHandler`, and add a `Clock.systemUTC()` bean in a package-private messaging configuration. Verify the 3.1 tests and the existing publishing ITs pass
+- [x] 3.2 Inject `OutboxDeliveryProperties`, `Clock` and `MeterRegistry` into `KafkaOutboxHandler`, and add a `Clock.systemUTC()` bean in `application/config`. Verify the 3.1 tests and the existing publishing ITs pass
 
 ## 4. A Kafka broker that can be cut off (design D5, D6)
 

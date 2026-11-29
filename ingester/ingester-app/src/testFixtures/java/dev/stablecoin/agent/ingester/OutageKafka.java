@@ -72,13 +72,25 @@ public final class OutageKafka {
     private static OutageKafka start() {
         var network = Network.newNetwork();
         var toxiproxy = new ToxiproxyContainer(TOXIPROXY_IMAGE).withNetwork(network);
-        TestContainerSupport.startAll(toxiproxy);
-        var proxy = new ToxiproxyClient(toxiproxy.getHost(), toxiproxy.getControlPort())
-                .createProxy(BROKER_ALIAS, "0.0.0.0:" + PROXY_PORT, PROXIED_LISTENER);
         var kafka = kafka().withNetwork(network)
                 .withNetworkAliases(BROKER_ALIAS)
                 .withListener(PROXIED_LISTENER, () -> toxiproxy.getHost() + ":" + toxiproxy.getMappedPort(PROXY_PORT));
-        TestContainerSupport.startAll(kafka);
-        return new OutageKafka(kafka, toxiproxy, proxy);
+        try {
+            toxiproxy.start();
+            var proxy = new ToxiproxyClient(toxiproxy.getHost(), toxiproxy.getControlPort())
+                    .createProxy(BROKER_ALIAS, "0.0.0.0:" + PROXY_PORT, PROXIED_LISTENER);
+            kafka.start();
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> stop(kafka, toxiproxy, network)));
+            return new OutageKafka(kafka, toxiproxy, proxy);
+        } catch (Exception ex) {
+            stop(kafka, toxiproxy, network);
+            throw ex;
+        }
+    }
+
+    private static void stop(KafkaContainer kafka, ToxiproxyContainer toxiproxy, Network network) {
+        kafka.stop();
+        toxiproxy.stop();
+        network.close();
     }
 }
