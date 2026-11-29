@@ -16,9 +16,10 @@ Planning lives in GitHub Issues (see `issue-tracker.md`). Each epic is an issue 
 
 ## Unattended mode
 
-The owner can type `/ticket-loop` (`.claude/skills/ticket-loop/SKILL.md`) to run steps 1–7 for every frontier ticket and merge each PR without them. Two things change:
+The owner can type `/ticket-loop` (`.claude/skills/ticket-loop/SKILL.md`) to run steps 1–7 for every frontier ticket and merge each PR without them. Three things change:
 
 - **Step 4:** an independent review agent replaces the owner's approval.
+- **Between steps 6 and 7:** a fresh review agent reviews the code, with none of the session's context. Its findings are fixed or rejected with evidence, and each disposition is recorded on the PR. The fixes then get a new fresh review, until a round finds no blocker or should-fix.
 - **After step 7:** the loop merges once `build`, `compose-smoke` and `evaluationTest` pass on the archive commit.
 
 A ticket that needs an owner decision (a change to an ADR, the PRD or the system design) is parked as `ready-for-human` rather than decided. The loop stops when the frontier is empty.

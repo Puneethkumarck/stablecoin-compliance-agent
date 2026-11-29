@@ -65,16 +65,30 @@ Wait for CI in the background with `gh pr checks <pr> --watch --required`, which
 
 ### 5. Review the code
 
-Spawn a second independent review agent. Give it:
+The code is reviewed by a **fresh** reviewer: a new `Agent` call with `subagent_type: general-purpose`, which starts with none of this session's context. Every round spawns a new agent. A `fork`, or a `SendMessage` to the proposal reviewer or an earlier code reviewer, carries your reasoning into the review, so neither counts as fresh.
 
-- the PR number,
-- `git diff origin/main...HEAD`,
-- the ticket, and
-- the same docs as in step 2.
+1. **Brief the reviewer.** Give it the PR number and the command to read the diff itself (`git diff origin/main...HEAD`). Also give it:
+   - the ticket and epic numbers
+   - the change folder
+   - `CLAUDE.md`, `docs/agents/learning.md` and `docs/standards/testing-standards.md`
+   - the same docs as in step 2
 
-Ask for correctness, spec and standards findings, each with file:line. Fix the verified findings, push, and wait for CI again. Owner-level findings park the ticket.
+   Leave out your summary of what you built and why: the reviewer judges the code, not your account of it. Ask it to cover four kinds of finding:
+   - **correctness:** bugs, races, error paths
+   - **spec:** every ticket acceptance criterion and spec scenario is met and tested
+   - **standards:** house rules and layering
+   - **tests:** flaky tests, or tests that pass without testing the behaviour
 
-**Done when:** no verified finding is open and CI is green on the new head.
+   Each finding needs a file:line, a severity (**blocker**, **should-fix** or **nit**), and the **owner-level** label when it would change an ADR, the PRD or the system design.
+2. **Triage every finding** against the code.
+   - A real finding is fixed, test-first when it is a behaviour change.
+   - A wrong finding is rejected, with the evidence.
+   - A nit is fixed when it is cheap, and otherwise rejected with a reason.
+   - An owner-level finding parks the ticket.
+3. **Record the dispositions.** Post or update a PR comment, `## Code review`. Its rows are each finding, its severity, and whether it was fixed (with the commit) or rejected (with the reason). Then run `./gradlew build`, push, and wait for CI as in step 4.
+4. **Re-review the fixes.** If the round fixed anything above a nit, spawn another fresh reviewer. Give it the fix commits only (`git diff <reviewed-head>..HEAD`) and the previous round's findings, and run it through steps 2–3 again. If the third round still returns a blocker or should-fix, park the ticket.
+
+**Done when:** the latest fresh reviewer's round has no open blocker or should-fix, every finding has a disposition in the `## Code review` comment, and CI is green on the new head.
 
 ### 6. Learnings, then archive
 
