@@ -1,17 +1,48 @@
-# OS and editors
+# OS
 .DS_Store
+._*
+Thumbs.db
+
+# IntelliJ IDEA
 .idea/
 *.iml
-.vscode/
+*.ipr
+*.iws
+.idea_modules/
+out/
 
-# Build output
+# Eclipse and VS Code (the Java extension builds into bin/ through Eclipse JDT)
+.vscode/
+.project
+.classpath
+.settings/
+.factorypath
+bin/
+
+# Gradle and Kotlin
 .gradle/
+.kotlin/
 build/
 # OpenSpec groups build-related capabilities under specs/build/, which is not build output
 !openspec/**/build/
-out/
+# The wrapper jar is committed so a fresh clone builds with ./gradlew
+!gradle/wrapper/gradle-wrapper.jar
+
+# JVM
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+
+# Web app (Node, Vite, TypeScript)
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
+.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 # Local config and secrets
 .env
