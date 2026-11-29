@@ -111,11 +111,14 @@ class BuildCacheTest {
     }
 
     @Test
-    fun shouldPassBuildWithEmptyTiersWithCache() {
+    fun shouldPassBuildWithEmptyTiersWhenOutputsComeFromCache() {
         val build = deployable()
+        build.succeeds("build", *withCache)
+        build.deleteBuildDir("app")
 
         val result = build.succeeds("build", *withCache)
 
+        assertThat(result.task(":app:compileJava")?.outcome).isEqualTo(TaskOutcome.FROM_CACHE)
         assertThat(result.task(":app:build")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
     }
 

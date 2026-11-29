@@ -35,7 +35,8 @@ if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
 fi
 
 # --no-renames lists a moved file at its old path too, so moving source into docs/ still counts as a source change.
-if ! changed=$(git diff --name-only --no-renames "$base...$head" 2>/dev/null); then
+# core.quotePath=false prints a non-ASCII path as itself, not as a quoted escape that no rule would match.
+if ! changed=$(git -c core.quotePath=false diff --name-only --no-renames "$base...$head" 2>/dev/null); then
     echo "Cannot diff $base...$head: running everything." >&2
     decide true true true
 fi

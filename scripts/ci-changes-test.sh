@@ -83,6 +83,8 @@ change "web source only" true false false web/src/App.tsx
 change "web source and lint, type and test config" true false false \
     web/src/new/Thing.test.tsx web/scripts/check.mjs web/eslint.config.js web/tsconfig.json web/tsconfig.node.json
 change "web source and docs" true false false web/src/App.tsx docs/guide.md
+change "web source with a non-ASCII name" true false false "web/src/café.tsx"
+change "docs with a non-ASCII name" false false false "docs/café.md"
 
 # Web files that change what the web container builds or serves: smoke runs, Gradle doesn't.
 for file in web/nginx/default.conf.template web/package.json web/package-lock.json web/vite.config.ts \
