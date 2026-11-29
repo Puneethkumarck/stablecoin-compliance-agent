@@ -45,4 +45,9 @@ The PRD §9 versions table SHALL record each confirmed version, with the date ch
 
 #### Scenario: Items left to other tickets are marked
 - **WHEN** the PRD §9 table is read after this change
-- **THEN** the namastack version is marked as left to #5 and the Bedrock check as left to Stage 2
+- **THEN** the Bedrock check is marked as left to Stage 2
+
+#### Scenario: namastack outcome recorded
+- **WHEN** the PRD §9 table is read after this change
+- **THEN** it names the pinned namastack outbox release and the date it was checked
+- **AND** states how each of the three checks was confirmed: Spring Boot 4.2 support, retrying without a limit, and holding later records with the same key behind a failing one
