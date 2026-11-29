@@ -55,11 +55,21 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Read review comments from each review's own endpoint as well:** `gh api repos/{owner}/{repo}/pulls/<n>/reviews/<id>/comments`. Comments in a pending review don't appear in `pulls/<n>/comments`. (2026-11-28, #26)
 - **Put pull-request-only checks in their own workflow.** A job skipped by `if:` still reports a check, and a skipped check satisfies a required check. (2026-11-28, #2)
 - **When `compose-smoke` fails at `apt-get update` with "Unable to connect to archive.ubuntu.com", check whether the archive is reachable from your machine (`curl -m 10 http://archive.ubuntu.com/ubuntu/`) before debugging.** It was a Canonical outage, and re-running the job couldn't fix it until the archive came back. (2026-11-29, #6)
+- **Don't trust the exit code of `gh pr checks --watch`; read its last lines, or run `gh pr checks <pr> --required` after it.** It printed `HTTP 504: Gateway Timeout` and exited 0 while `build` and `compose-smoke` were still pending. (2026-11-29, #9)
 
 ## OpenSpec
 
 - **Before proposing a ticket, look for its branch with `git branch -a --list '*feature/<n>-*'`.** The proposal may already be committed there while `main` shows no change folder. #4's reviewed proposal sat on its feature branch, and checking `openspec/changes/` on `main` reported nothing in progress. (2026-11-29, #4)
 - **Quote any `openspec/config.yaml` rule that contains `#`.** Unquoted, the `#` starts a YAML comment, so the rule reaches agents cut short: the proposal rule read only ``Start with a link to the ticket (`Implements``, and the archive guidance only ``The pull request body says `Closes``. Both are quoted now; check a new rule with `ruby -ryaml -e 'p YAML.load_file("openspec/config.yaml")'`. (2026-11-28, #2; fixed 2026-11-29, #37)
+- **When the owner decides something in the session, comment the decision on the ticket before a doc cites it as "decided by the owner".** #9's system design line cited the owner, but #9's only comment still asked the owner to choose, and the round 2 review flagged it. (2026-11-29, #9)
+- **When briefing the proposal reviewer, also ask it which design decisions set a rule that the system design or an ADR doesn't state yet. Each one is owner-level, even when it contradicts nothing.** #9's same-origin forwarding (the browser reaches Answering only through `/answering/`) passed the proposal review as "fits §18". The code reviewer then flagged it as a missing system-design rule, and the ticket parked after it was built. (2026-11-29, #9)
+
+## Web app
+
+- **Run npm under the pinned Node in a container (`docker run --rm -v "$PWD:/repo" -w /repo/web node:26.13.1-alpine ...`), never the host's Node 23.** `eslint` 10 and `vitest` 5 don't support Node 23, and `engine-strict` refuses it. The `node_modules` the container installs holds musl binaries (rolldown), so the host can't run it either. (2026-11-29, #9)
+- **To find an address baked into the web build, grep for `answering:`, `localhost` or the port, not `http://`.** React's bundle contains the W3C namespace URLs (`http://www.w3.org/...`). (2026-11-29, #9)
+- **Keep nginx's SPA fallback away from `/assets/`, and give the smoke check a missing-asset request that expects a 404.** `try_files $uri /index.html` served the page with 200 `text/html` for a missing script, so a check on the page alone passed with a broken bundle. (2026-11-29, #9)
+- **nginx exits at start when a `proxy_pass` host doesn't resolve.** The web container needs Answering up and resolvable first, so Compose starts it only after Answering is healthy. (2026-11-29, #9)
 
 ## Local environment
 

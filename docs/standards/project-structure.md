@@ -23,6 +23,9 @@ In the sections below, `{service-name}` stands for one deployable, `ingester` or
 │   ├── answering-app/                 # Spring Boot app             (:answering:answering-app)
 │   └── answering-api/                 # java-library: public API contract used by the web app
 │                                      #                             (:answering:answering-api)
+├── web/                               # React/TypeScript web app, outside the Gradle build (npm, Vite)
+├── docker/                            # Images: app.Dockerfile (deployables), web.Dockerfile (web app)
+├── compose.yaml                       # The local system: `docker compose up`
 ├── build-logic/                       # Included build: convention plugins and their TestKit tests
 ├── build.gradle.kts                   # Root build file
 ├── settings.gradle.kts                # Module includes, toolchain resolver
@@ -178,7 +181,7 @@ Every tier can use the deployable's `testFixtures`. Coverage counts `test`, `int
 │
 ├── application/                            # Input adapters (driving side)
 │   ├── config/
-│   │   └── WebConfig.java                 # CORS, argument resolvers
+│   │   └── WebConfig.java                 # Argument resolvers; CORS only if a client is ever served from another origin (the web app uses one origin, #9)
 │   ├── security/
 │   │   └── Roles.java                     # Role constants
 │   ├── controller/

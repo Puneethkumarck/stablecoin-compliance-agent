@@ -155,7 +155,7 @@ dependencies {
 
 | Category | Technology | Notes |
 |----------|-----------|-------|
-| Local runtime | Docker Compose | Stage 1, from the root `compose.yaml`: PostgreSQL + pgvector, Kafka (single-node KRaft), the self-hosted embedding server (text-embeddings-inference with a placeholder model until E6), both deployables, and the frontend once #9 adds it |
+| Local runtime | Docker Compose | Stage 1, from the root `compose.yaml`: PostgreSQL + pgvector, Kafka (single-node KRaft), the self-hosted embedding server (text-embeddings-inference with a placeholder model until E6), both deployables, and the web app (nginx serving the built app and forwarding `/answering/` to Answering, on a network shared only with Answering) |
 | Hosting (stage 2) | Operator's AWS account | Claude through Bedrock; region decided at stage 2. See [ADR 0011](../adr/0011-staged-hosting-and-data-restriction.md) |
 | Archive storage | Behind `ArchivePort` | Stage 1: filesystem plus scheduled sync to a versioned, object-locked bucket. Stage 2: S3 with Object Lock in compliance mode (system design §20, [ADR 0001](../adr/0001-archive-is-source-of-truth.md)) |
 | Monitoring | Prometheus + Grafana | Micrometer metrics |
@@ -168,8 +168,13 @@ dependencies {
 
 | Category | Technology | Version | Notes |
 |----------|-----------|---------|-------|
-| UI library | React | 19.3.x | Talks to the backend API only; the backend is API-first |
-| Language | TypeScript | 6.0 | TypeScript 7 (Go compiler) not confirmed released |
+| UI library | React | 19.3.1 | A static single-page app built with Vite, not Next.js: it has no server of its own (owner, 2026-11-29). Talks to Answering's API only, through `/answering/` on its own origin (system design §4) |
+| Language | TypeScript | 6.0.3 | Not 7: `typescript-eslint` 8.74.0 supports `typescript <6.1.0` (#9) |
+| Runtime and package manager | Node / npm | 26.13.1 (LTS), pinned in `web/.nvmrc` | Exact versions in `package.json`, committed lockfile, `npm ci` |
+| Build and dev server | Vite / `@vitejs/plugin-react` | 8.4.0 / 6.3.0 | |
+| Lint | ESLint / `typescript-eslint` / `eslint-plugin-react-hooks` | 10.16.0 / 8.74.0 / 7.1.1 | `--max-warnings 0` |
+| Tests | Vitest / Testing Library / jsdom | 5.1.2 / 16.3.3 (react), 10.4.2 (dom) / 31.0.1 | Component tests |
+| Web server (local) | nginx | 1.30.8 (`nginx:1.30.8-alpine`) | Serves the build and forwards `/answering/` to `ANSWERING_BASE_URL` |
 
 ---
 

@@ -36,7 +36,7 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: scripts/ci-changes.sh "$BASE_SHA" "$HEAD_SHA"
 
-  # The job name "build" is a required status check on main (branch protection).
+  # The job name "build" is a required status check on main (branch protection). It also checks the web app.
   # Renaming it breaks the merge requirement; other workflows must not reuse it.
   build:
     name: build
@@ -55,6 +55,23 @@ jobs:
           java-version: "25"
 
       - uses: gradle/actions/setup-gradle@v6
+
+      # The web app is checked inside this required job, so a web error blocks the merge (#9 design D4).
+      # It runs first because it fails faster than the Gradle build.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Web app
+        working-directory: web
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
 
       - name: Build
         run: ./gradlew build

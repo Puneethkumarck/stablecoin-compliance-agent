@@ -1,5 +1,6 @@
 # The whole local system: `docker compose up` from the repository root (README.md, design D1).
 # Host ports are bound to 127.0.0.1 only. The ingester publishes no port (ADR 0019).
+# The web app talks only to Answering, on a network of their own.
 name: stablecoin-agent
 
 services:
@@ -117,6 +118,10 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       EMBEDDING_BASE_URL: http://embedding:80
     depends_on: *infrastructure
+    # The default network for its own dependencies, and the web network, where the web app is its only peer.
+    networks:
+      - default
+      - web
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:
@@ -125,6 +130,32 @@ services:
       timeout: 5s
       retries: 10
       start_period: 60s
+
+  web:
+    # nginx serves the built app and forwards /answering/ to ANSWERING_BASE_URL (design D3, D5).
+    build:
+      context: web
+      dockerfile: ../docker/web.Dockerfile
+    environment:
+      ANSWERING_BASE_URL: http://answering:8080
+    depends_on:
+      answering:
+        condition: service_healthy
+    # The web network only: the web app can reach Answering and nothing else, not the ingester (ADR 0019).
+    networks:
+      - web
+    ports:
+      - "127.0.0.1:3000:80"
+    healthcheck:
+      # BusyBox wget is in the Alpine image. It checks that nginx serves the page; Answering has its own check.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+networks:
+  web:
 
 volumes:
   postgres-data:

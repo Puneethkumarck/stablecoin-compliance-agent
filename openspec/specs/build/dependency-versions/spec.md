@@ -7,7 +7,7 @@ Makes builds reproducible by pinning every dependency version in one place, and 
 ## Requirements
 
 ### Requirement: Versions are pinned in one catalog
-Every external dependency and build plugin version SHALL be pinned exactly, in the version catalog or by a BOM pinned there. Build files SHALL NOT declare versions inline, except settings plugins, which cannot read the catalog: they are pinned exactly in the settings file and recorded in PRD §9. The build tool version SHALL also be pinned.
+Every external dependency and build plugin version of the Gradle build SHALL be pinned exactly, in the version catalog or by a BOM pinned there. The web app, which sits outside the Gradle build, pins its versions as its own requirement says. Build files SHALL NOT declare versions inline, except settings plugins, which cannot read the catalog: they are pinned exactly in the settings file and recorded in PRD §9. The build tool version SHALL also be pinned.
 
 #### Scenario: No inline versions
 - **WHEN** the build files are inspected
@@ -51,3 +51,22 @@ The PRD §9 versions table SHALL record each confirmed version, with the date ch
 - **WHEN** the PRD §9 table is read after this change
 - **THEN** it names the pinned namastack outbox release and the date it was checked
 - **AND** states how each of the three checks was confirmed: Spring Boot 4.2 support, retrying without a limit, and holding later records with the same key behind a failing one
+
+#### Scenario: Frontend versions and the TypeScript choice recorded
+- **WHEN** the PRD §9 table is read after the web app shell is added
+- **THEN** it names the pinned React, TypeScript, Node and frontend build-tool versions with the date checked, and states which TypeScript major the project uses and why
+
+### Requirement: The web app's versions are pinned exactly
+Every npm dependency of the web app SHALL be pinned to an exact, released, non-preview version confirmed on npm, with a committed lockfile that installs reproducibly. The Node version SHALL be pinned exactly in one file, and CI and the web image SHALL use that version.
+
+#### Scenario: No ranges
+- **WHEN** the web app's package manifest is inspected
+- **THEN** every dependency version is exact, with no range, tag or preview version
+
+#### Scenario: Lockfile installs reproducibly
+- **WHEN** the web app is installed from its lockfile on a clean machine
+- **THEN** it installs exactly the locked versions, and fails if the manifest and lockfile disagree
+
+#### Scenario: Node pin drifts
+- **WHEN** the Node version used by the web image differs from the pinned Node version
+- **THEN** the web app's lint step fails

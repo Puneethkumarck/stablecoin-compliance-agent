@@ -1,0 +1,31 @@
+# Filled in by the nginx image's entrypoint at start: only ${ANSWERING_BASE_URL} comes from the environment.
+# The browser calls Answering only through /answering/ on this origin (design D3).
+server {
+    listen 80;
+    server_name _;
+    # Relative redirects, so a redirect (for example /answering to /answering/) keeps the host's port.
+    absolute_redirect off;
+
+    root /usr/share/nginx/html;
+
+    location /answering/ {
+        # The trailing slash strips /answering/, so /answering/actuator/health reaches Answering's /actuator/health.
+        proxy_pass ${ANSWERING_BASE_URL}/;
+        # Answering sees the address the browser used, port included, and the prefix it was reached under.
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Prefix /answering;
+        # The browser gives up after 5 s, so nginx doesn't wait longer to connect.
+        proxy_connect_timeout 5s;
+    }
+
+    # Built assets only: a missing one is a 404, not the app's page served as JavaScript.
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

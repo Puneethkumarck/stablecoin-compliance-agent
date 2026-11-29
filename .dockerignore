@@ -5,3 +5,6 @@
 **/.gradle
 **/node_modules
 prototypes
+# The web app has its own image and context (docker/web.Dockerfile); keeping it out of this context means a web
+# change doesn't invalidate the deployable images' build.
+web
