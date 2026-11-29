@@ -2447,7 +2447,7 @@ Inconsistent naming makes it hard to find classes and understand their purpose.
 | JPA annotations in domain records | Keep domain aggregates/VOs free of `@Entity`/`@Table` — JPA lives in infrastructure |
 | `@Entity` on domain model | Separate JPA entity in infrastructure, map with MapStruct |
 | `RestTemplate` (deprecated) or Feign | `RestClient` in a package-private adapter behind a domain port |
-| Manual JSON serialization in tests | Use `ObjectMapper` with symmetry tests |
+| Manual JSON serialization in tests | Use the context's `JsonMapper` (Jackson 3) with symmetry tests |
 | `@Transactional` on controllers | `@Transactional` directly on the domain command handler / service method (no TransactionalProxy) |
 | String-typed IDs | Type-safe ID records (`VersionId`, `QuestionId`) |
 | Mutable domain objects | Immutable records with `@Builder(toBuilder = true)` and `with*()` transitions |

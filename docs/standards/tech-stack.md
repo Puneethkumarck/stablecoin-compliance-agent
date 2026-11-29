@@ -88,7 +88,7 @@ Hybrid retrieval runs entirely in PostgreSQL, with no separate search engine or 
 | Category | Technology | Notes |
 |----------|-----------|-------|
 | HTTP Client | Spring `RestClient` | Fetching Official sources (EUR-Lex Cellar, Federal Register API, govinfo). Wrapped in an infrastructure adapter behind a domain port |
-| Serialization | Jackson | Default JSON mapper |
+| Serialization | Jackson 3 (3.1.x, managed by the Boot 4.2 BOM) | Default JSON mapper: Spring's auto-configured `JsonMapper` (`tools.jackson.databind.json`). Jackson 3 moved from `com.fasterxml.jackson` to `tools.jackson`; only the annotations stay in `com.fasterxml.jackson.annotation` |
 | Object Mapping | MapStruct | Compile-time mapper generation |
 
 Not adopted: OpenFeign / Spring Cloud. `RestTemplate` is forbidden (deprecated in Boot 4.2).
@@ -229,7 +229,7 @@ sdk use java 25-zulu
 
 1. **No framework RAG or agent abstractions** — Spring AI only for the model connection and vector search ([ADR 0007](../adr/0007-own-orchestration-spring-ai-for-plumbing-only.md))
 2. **No RestTemplate** (deprecated in Boot 4.2) and no OpenFeign — use `RestClient` wrapped in an infrastructure adapter
-3. **No manual JSON serialization** — use Jackson via Spring's auto-configured ObjectMapper
+3. **No manual JSON serialization** — use Jackson 3 through Spring's auto-configured `JsonMapper`, injected, never created with `new`
 4. **No manual field mapping** — use MapStruct for all layer-boundary conversions
 5. **No `@Autowired`** — use `@RequiredArgsConstructor` with `private final` fields
 6. **No JUnit assertions** — use AssertJ exclusively
