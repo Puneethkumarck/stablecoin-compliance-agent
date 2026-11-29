@@ -20,14 +20,14 @@ export function App() {
   const [check, setCheck] = useState<Check>({ kind: 'checking' });
 
   useEffect(() => {
-    let current = true;
-    void fetchAnsweringHealth().then((health) => {
-      if (current) {
+    const controller = new AbortController();
+    void fetchAnsweringHealth(controller.signal).then((health) => {
+      if (!controller.signal.aborted) {
         setCheck(health);
       }
     });
     return () => {
-      current = false;
+      controller.abort();
     };
   }, []);
 

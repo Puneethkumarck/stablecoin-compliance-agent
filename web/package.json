@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "eslint . --max-warnings 0 && node scripts/check-node-pin.mjs",
+    "lint": "eslint . --max-warnings 0 && node scripts/check-node-pin.mjs && node scripts/check-manifest.mjs",
     "typecheck": "tsc -b",
     "test": "vitest run"
   },

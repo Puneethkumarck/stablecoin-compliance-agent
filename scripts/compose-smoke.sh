@@ -14,7 +14,6 @@ WAIT_TIMEOUT="${SMOKE_WAIT_TIMEOUT:-600}"
 INGESTER_DB_PASSWORD="${INGESTER_DB_PASSWORD:-ingester}"
 ANSWERING_DB_PASSWORD="${ANSWERING_DB_PASSWORD:-answering}"
 EXPECTED_EMBEDDING_BASE_URL="http://embedding:80"
-DEFAULT_NETWORK="stablecoin-agent_default"
 WEB_URL="http://127.0.0.1:3000"
 
 failures=0
@@ -198,9 +197,12 @@ check_ingester_ports() {
 
 check_connections() {
     local deployable address seen
+    # Read from Compose, since COMPOSE_PROJECT_NAME or -p would change it.
+    local DEFAULT_NETWORK
+    DEFAULT_NETWORK=$(docker compose config --format json | jq -r '.networks.default.name')
     for deployable in ingester answering; do
         # The default network only: Answering is also on the web network, and its address there is not the one
-        # PostgreSQL sees. compose.yaml sets the project name, so the network name is stable.
+        # PostgreSQL sees.
         address=$(docker inspect --format "{{(index .NetworkSettings.Networks \"$DEFAULT_NETWORK\").IPAddress}}" \
             "$(docker compose ps -q "$deployable")")
         seen=$(psql_admin postgres \
@@ -236,6 +238,21 @@ check_web_app() {
     else
         fail "the web app does not serve its page at $WEB_URL: $page"
     fi
+    # The page alone proves little: the app's fallback serves it for any path. Its script must be JavaScript.
+    local script content_type missing
+    script=$(sed -n 's/.*<script type="module"[^>]* src="\([^"]*\)".*/\1/p' <<<"$page" | head -n 1)
+    content_type=$(curl -fsS --max-time 10 -o /dev/null -w '%{content_type}' "$WEB_URL$script" 2>&1)
+    if [ -n "$script" ] && [[ "$content_type" == *javascript* ]]; then
+        pass "the web app serves its script $script as JavaScript"
+    else
+        fail "the web app does not serve its script '${script:-none in the page}' as JavaScript: $content_type"
+    fi
+    missing=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$WEB_URL/assets/no-such-file.js" 2>&1)
+    if [ "$missing" = "404" ]; then
+        pass "the web app answers a missing asset with 404"
+    else
+        fail "the web app answers a missing asset with $missing, not 404"
+    fi
     health=$(curl -fsS --max-time 10 --retry 5 --retry-connrefused --retry-delay 2 "$WEB_URL/answering/actuator/health" 2>&1)
     if grep -q '"status":"UP"' <<<"$health"; then
         pass "a health request through the web app reaches Answering"
@@ -253,32 +270,52 @@ check_web_isolation() {
     else
         fail "the web app cannot reach Answering on the web network: $control"
     fi
-    output=$(docker compose exec -T web wget -q -T 5 -O /dev/null http://ingester:8081/actuator/health 2>&1)
-    status=$?
-    if [ "$status" -ne 0 ] && grep -q "bad address 'ingester" <<<"$output"; then
-        pass "the web app cannot resolve the ingester"
+    local target host
+    for target in ingester:8081 postgres:5432 kafka:9092 embedding:80; do
+        host=${target%%:*}
+        output=$(docker compose exec -T web wget -q -T 5 -O /dev/null "http://$target/" 2>&1)
+        status=$?
+        if [ "$status" -ne 0 ] && grep -q "bad address '$host" <<<"$output"; then
+            pass "the web app cannot resolve $host"
+        else
+            fail "the web app did not fail to resolve $host (wget exit $status): $output"
+        fi
+    done
+    local mapping
+    mapping=$(docker compose port web 80 2>&1)
+    if [ "$mapping" = "127.0.0.1:3000" ]; then
+        pass "the web app is published on loopback only, at $mapping"
     else
-        fail "the web app did not fail to resolve the ingester (wget exit $status): $output"
+        fail "the web app is published at $mapping, not 127.0.0.1:3000"
     fi
 }
 
 check_web_configuration() {
     local service nginx served base_url proxy_pass
-    service=$(docker compose config --format json | jq -c '.services.web')
-    if grep -qi ingester <<<"$service"; then
+    # Each command must succeed and return something, or a broken command would read as "names no ingester".
+    if ! service=$(docker compose config --format json | jq -ce '.services.web') || [ -z "$service" ]; then
+        fail "cannot read the web service's Compose configuration: $service"
+    elif grep -qi ingester <<<"$service"; then
         fail "the web service's Compose configuration names the ingester: $service"
     else
         pass "the web service's Compose configuration names no ingester"
     fi
-    nginx=$(docker compose exec -T web nginx -T 2>&1)
+    if ! nginx=$(docker compose exec -T web nginx -T 2>&1) || ! grep -q 'server {' <<<"$nginx"; then
+        fail "cannot read the web app's nginx configuration: $nginx"
+    fi
+    # grep exits 1 when it finds nothing, which is the passing case; 2 means it could not search.
     served=$(docker compose exec -T web grep -rliE 'ingester' /usr/share/nginx/html 2>&1)
-    if grep -qi ingester <<<"$nginx" || [ -n "$served" ]; then
+    if [ $? -gt 1 ]; then
+        fail "cannot search the web app's served files: $served"
+    elif grep -qi ingester <<<"$nginx" || [ -n "$served" ]; then
         fail "the web app's nginx configuration or served files name the ingester: ${served:-nginx -T}"
     else
         pass "the web app's nginx configuration and served files name no ingester"
     fi
     served=$(docker compose exec -T web grep -rlE 'answering:|localhost|:8080' /usr/share/nginx/html 2>&1)
-    if [ -z "$served" ]; then
+    if [ $? -gt 1 ]; then
+        fail "cannot search the web app's served files: $served"
+    elif [ -z "$served" ]; then
         pass "the web app's served files contain no Answering address"
     else
         fail "the web app's served files contain an Answering address: $served"

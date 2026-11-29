@@ -10,7 +10,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/answering': {
+      // A regular expression, so only /answering/... is forwarded, as in nginx; /answeringX is not.
+      '^/answering/': {
         target: answeringBaseUrl,
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/answering/, ''),

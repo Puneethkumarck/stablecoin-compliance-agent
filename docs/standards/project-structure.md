@@ -23,6 +23,9 @@ In the sections below, `{service-name}` stands for one deployable, `ingester` or
 │   ├── answering-app/                 # Spring Boot app             (:answering:answering-app)
 │   └── answering-api/                 # java-library: public API contract used by the web app
 │                                      #                             (:answering:answering-api)
+├── web/                               # React/TypeScript web app, outside the Gradle build (npm, Vite)
+├── docker/                            # Images: app.Dockerfile (deployables), web.Dockerfile (web app)
+├── compose.yaml                       # The local system: `docker compose up`
 ├── build-logic/                       # Included build: convention plugins and their TestKit tests
 ├── build.gradle.kts                   # Root build file
 ├── settings.gradle.kts                # Module includes, toolchain resolver

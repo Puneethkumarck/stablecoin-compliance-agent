@@ -37,9 +37,9 @@ Alternative: TypeScript 7 with lint rules that don't need type information. Reje
 
 - **npm** with a committed `package-lock.json`, installed with `npm ci`. `.npmrc` sets `save-exact=true` and `engine-strict=true`, so new dependencies are exact and the wrong Node fails at install.
 - **Vite** 8.4.0 with `@vitejs/plugin-react` 6.3.0 for the dev server and the production build. The build runs `tsc -b` first, so a type error fails it.
-- **ESLint** 10.16.0 flat config with `@eslint/js`, `typescript-eslint` (type-checked recommended rules) and `eslint-plugin-react-hooks`, run with `--max-warnings 0` so a warning fails.
+- **ESLint** 10.16.0 flat config with `@eslint/js`, `typescript-eslint` (strict type-checked rules) and `eslint-plugin-react-hooks`, run with `--max-warnings 0` so a warning fails.
 - **Vitest** 5.1.2 with jsdom and Testing Library for the component test. Testing Library and jsdom versions are confirmed on npm when they're installed (task 1.2) and recorded in PRD §9.
-- **Node 26.13.1 (LTS)** pinned exactly in `web/.nvmrc`. CI reads it through `setup-node`'s `node-version-file`. `package.json` `engines` is `>=26.13.1 <27`, so with `engine-strict` a Node 26 patch newer than the pin still installs, and anything older or another major fails. The web image's `FROM node:<version>-alpine` cannot read a file, so the lint step runs `web/scripts/check-node-pin.mjs`, which fails when the Dockerfile's Node version differs from `.nvmrc`. The script reads `../docker/web.Dockerfile`, which is outside the image's build context, so the image build runs only `npm ci` and `npm run build`, never `lint`. Every npm command in this change runs under Node 26.13.1, in a container if the host has another version, because the host's Node 23 is outside the engines.
+- **Node 26.13.1 (LTS)** pinned exactly in `web/.nvmrc`. CI reads it through `setup-node`'s `node-version-file`. `package.json` `engines` is `>=26.13.1 <27`, so with `engine-strict` a Node 26 patch newer than the pin still installs, and anything older or another major fails. The web image's `FROM node:<version>-alpine` cannot read a file, so the lint step runs `web/scripts/check-node-pin.mjs`, which fails when the Dockerfile's Node version differs from `.nvmrc`. The script reads `../docker/web.Dockerfile`, which is outside the image's build context, so the image build runs only `npm ci` and `npm run build`, never `lint`. A second lint-time script, `web/scripts/check-manifest.mjs`, fails when a `package.json` version isn't exact or the web sources name the ingester. Every npm command in this change runs under Node 26.13.1, in a container if the host has another version, because the host's Node 23 is outside the engines.
 
 Alternatives: pnpm or Yarn (an extra tool to install everywhere for no gain at this size); a Gradle module that wraps npm (rejected: `project-structure.md` §1 keeps the frontend outside the Gradle modules, and it would make `./gradlew build` need Node).
 
@@ -86,17 +86,19 @@ The health call sits in one small module (`answeringHealth.ts`) so the page does
 
 Added to `scripts/compose-smoke.sh`, run in the first pass and again after the restart:
 
-- `curl` from the host to `http://127.0.0.1:3000/` returns HTML containing the app's root element.
+- `curl` from the host to `http://127.0.0.1:3000/` returns HTML containing the app's root element, the page's module script is served as JavaScript, and a missing `/assets/` file is a 404 (nginx serves the page as a fallback only outside `/assets/`).
+- The web port is published on `127.0.0.1:3000` only.
 - `curl` to `http://127.0.0.1:3000/answering/actuator/health` returns `"status":"UP"`.
 - **Positive control:** `docker compose exec -T web wget -q -T 5 -O - http://answering:8080/actuator/health` returns `"status":"UP"`, so `wget` exists and the container is running.
-- `docker compose exec -T web wget -q -T 5 -O /dev/null http://ingester:8081/actuator/health` fails **and** its output says the name can't be resolved (BusyBox prints `bad address 'ingester'`), so it fails for the right reason.
+- `wget` from the web container to the ingester, PostgreSQL, Kafka and the embedding server each fails **and** says the name can't be resolved (BusyBox prints `bad address '<host>'`), so it fails for the right reason.
 - The resolved Compose config of `web` (`docker compose config --format json | jq '.services.web'`), `nginx -T` inside the container and the files under `/usr/share/nginx/html` contain no `ingester` (case-insensitive).
 - The served files contain no Answering address (`answering:`, `localhost` or `:8080`). `http://` alone can't be the test: React's bundle holds the W3C namespace URLs.
 - The address in `nginx -T`'s `proxy_pass` equals the container's `printenv ANSWERING_BASE_URL`, not a hard-coded string.
+- Every command whose output a check reads must succeed and return something, so a broken command can't read as a pass.
 
 ### D8. Docs
 
-README: Node 26.13.1 or a later 26 patch as a prerequisite for working on the web app outside Docker, the web app's address in the services table, and the commands from `web/` (`npm ci`, `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`). PRD §9: React, TypeScript (decided 6.0.3, with the reason), Node, Vite, ESLint, typescript-eslint, Vitest, Testing Library, jsdom and nginx rows, checked on 2026-11-29. `tech-stack.md` §11–§12: the same versions, and the local-runtime row now lists the web app.
+README: Node 26.13.1 or a later 26.x release as a prerequisite for working on the web app outside Docker, the web app's address in the services table, and the commands from `web/` (`npm ci`, `npm run dev`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`). PRD §9: React, TypeScript (decided 6.0.3, with the reason), Node, Vite, ESLint, typescript-eslint, Vitest, Testing Library, jsdom and nginx rows, checked on 2026-11-29. `tech-stack.md` §11–§12: the same versions, and the local-runtime row now lists the web app.
 
 ## Risks / Trade-offs
 

@@ -6,7 +6,7 @@ Answers stablecoin-regulation questions from official legal texts, citing every 
 
 - Docker with Compose v2 (`docker compose version`). Docker must be running for `./gradlew build` too, because the integration tests start PostgreSQL and Kafka with Testcontainers.
 - JDK 25, only for running Gradle on the host. If it isn't installed, Gradle downloads it.
-- Node 26.13.1 or a later 26 patch (`web/.nvmrc`), only for working on the web app outside Docker. npm refuses to install under another Node.
+- Node 26.13.1 or a later 26.x release (`web/.nvmrc`), only for working on the web app outside Docker. npm refuses to install under another Node.
 
 ## Run the local system
 

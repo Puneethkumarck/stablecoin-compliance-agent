@@ -16,12 +16,18 @@ function statusOf(body: unknown): string | undefined {
   return undefined;
 }
 
-// Never rejects: a failed, timed-out or unreadable request is reported as unreachable.
-export async function fetchAnsweringHealth(): Promise<AnsweringHealth> {
+// Never rejects: a failed, timed-out, aborted or unreadable request is reported as unreachable.
+// `signal` lets the caller abort it, for example when the page unmounts.
+export async function fetchAnsweringHealth(signal?: AbortSignal): Promise<AnsweringHealth> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => {
+  const abort = () => {
     controller.abort();
-  }, HEALTH_TIMEOUT_MS);
+  };
+  const timeout = setTimeout(abort, HEALTH_TIMEOUT_MS);
+  signal?.addEventListener('abort', abort);
+  if (signal?.aborted) {
+    abort();
+  }
   try {
     const response = await fetch(ANSWERING_HEALTH_PATH, {
       headers: { Accept: 'application/json' },
@@ -36,5 +42,6 @@ export async function fetchAnsweringHealth(): Promise<AnsweringHealth> {
     return { kind: 'unreachable' };
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort', abort);
   }
 }
