@@ -32,6 +32,9 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Assert on log output captured while the context is open, and treat an `ERROR` from `OutboxInstanceRegistry` at the end of an integration run as shutdown noise.** The Testcontainers shutdown hook stops PostgreSQL while Spring's hook is still closing the cached contexts, so the registry logs "terminating connection due to unexpected postmaster exit". `IngesterEmptyDatabaseStartupIT` checks its output before closing. (2026-11-29, #5)
 - **A test context started with `SpringApplicationBuilder` gets no random port, so pass `--server.port=0`.** Answering's `application.yml` serves on 8080, so its `FreshDatabaseContext` would clash with a local Compose Answering. The ingester's copy needed nothing, because its server port is `-1`. (2026-11-29, #7)
 - **A Kafka test that asserts "nothing was recorded" must first wait for a later record with the same key.** Same-key records stay in order on one partition, so the sentinel's row proves the earlier records were handled. Without it, the duplicate and wrong-type tests pass before the consumer has even read the record. (2026-11-29, #7)
+- **To point a Spring app started in a test at a different value, don't repeat its command-line option: a repeated `--name=value` is joined with the first by a comma, not put in its place.** A second `--spring.kafka.bootstrap-servers` gave the client both brokers. `FreshDatabaseContext.startWithKafka` takes the address instead. (2026-11-29, #6)
+- **To make Kafka unreachable in a test, cut a Toxiproxy in front of it; don't `docker pause` the broker.** A paused broker's kernel still accepts and buffers produce requests, then applies every buffered attempt on resume, which creates duplicates. The broker must advertise the proxy's address (`withListener(..., supplier)`), and Toxiproxy must be started first, because the supplier is read while Kafka starts. See `OutageKafka`. (2026-11-29, #6)
+- **To test that a setting is written in a config file, read the key as a raw string, not by binding its settings class.** namastack's defaults equal several of our production values (exponential, ×2, 60 s cap, stop-on-first-failure), so a bound `OutboxProperties` passed with those keys deleted. (2026-11-29, #6)
 
 ## Versions and dependencies
 
@@ -47,6 +50,7 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **After committing a new folder, confirm it is tracked with `git ls-files <dir>`.** The `build/` ignore rule silently matched `openspec/**/specs/build/`, and the spec deltas were missing from a commit. (2026-11-28, #2)
 - **Read review comments from each review's own endpoint as well:** `gh api repos/{owner}/{repo}/pulls/<n>/reviews/<id>/comments`. Comments in a pending review don't appear in `pulls/<n>/comments`. (2026-11-28, #26)
 - **Put pull-request-only checks in their own workflow.** A job skipped by `if:` still reports a check, and a skipped check satisfies a required check. (2026-11-28, #2)
+- **When `compose-smoke` fails at `apt-get update` with "Unable to connect to archive.ubuntu.com", check whether the archive is reachable from your machine (`curl -m 10 http://archive.ubuntu.com/ubuntu/`) before debugging.** It was a Canonical outage, and re-running the job couldn't fix it until the archive came back. (2026-11-29, #6)
 
 ## OpenSpec
 
@@ -73,3 +77,8 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Under `set -o pipefail`, don't end a pipe with `grep -q` on a long input.** `grep -q` exits at its first match, the writer gets SIGPIPE, and the pipe reports failure. The smoke check failed on CI with "kafka does not have X: X". Capture the output first and match it with `grep -q pattern <<<"$output"`. (2026-11-28, #3)
 - **The TEI embedding image is amd64 only.** Give its Compose service `platform: linux/amd64`, so OrbStack runs it under Rosetta. (2026-11-28, #3)
 - **A Compose smoke run with no unknown-topic warning doesn't test start order.** It means the ingester created the topic before Answering subscribed. To check that Answering recovers, start it without the ingester, then start the ingester and time the partition assignment. (2026-11-29, #7)
+
+## Kafka
+
+- **A timed-out `send(...).get(timeout)` does not cancel the Kafka send.** The producer keeps the batch until `delivery.timeout.ms` (default 120 s) and may deliver it after the outbox has already retried. Keep `delivery.timeout.ms` below the handler's wait; `ProducerTimeoutCheck` enforces it at startup. (2026-11-29, #6)
+- **To read producer settings with their defaults, use `ProducerConfig.configDef().parse(map)`, not `new ProducerConfig(map)`.** Both require `bootstrap.servers` and both serializers, but the constructor also logs the whole config at INFO. (2026-11-29, #6)

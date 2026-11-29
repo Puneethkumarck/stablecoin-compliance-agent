@@ -20,14 +20,19 @@ import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
  * <p>Type headers stay on: {@code __TypeId__} carries the event's class name, which Answering resolves against
  * {@code ingester-api}. Every other producer setting still comes from {@code spring.kafka.*}. Defining these beans
  * makes Boot's own producer factory and template back off.
+ *
+ * <p>Startup fails if the producer could deliver a record after the handler stopped waiting for it (#6 design D2).
  */
 @Configuration
 class KafkaProducerConfiguration {
 
     @Bean
-    ProducerFactory<String, IngesterEvent> kafkaProducerFactory(KafkaProperties properties, JsonMapper jsonMapper) {
+    ProducerFactory<String, IngesterEvent> kafkaProducerFactory(
+            KafkaProperties properties, JsonMapper jsonMapper, OutboxDeliveryProperties delivery) {
+        var producerProperties = properties.buildProducerProperties();
+        ProducerTimeoutCheck.check(producerProperties, delivery.sendTimeout());
         return new DefaultKafkaProducerFactory<>(
-                properties.buildProducerProperties(), new StringSerializer(), new JacksonJsonSerializer<>(jsonMapper));
+                producerProperties, new StringSerializer(), new JacksonJsonSerializer<>(jsonMapper));
     }
 
     @Bean

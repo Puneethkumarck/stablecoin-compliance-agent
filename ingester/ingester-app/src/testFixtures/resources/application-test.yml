@@ -17,3 +17,8 @@ namastack:
     polling:
       fixed:
         interval: 200ms
+    # A millisecond backoff, so retry tests run fast. The retry limit and ordering stay the production values (#6).
+    retry:
+      exponential:
+        initial-delay: 10ms
+        max-delay: 100ms

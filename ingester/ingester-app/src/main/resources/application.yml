@@ -18,6 +18,14 @@ spring:
   # The producer's serializers are built in code from Boot's JsonMapper (KafkaProducerConfiguration, design D5).
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9094}
+    producer:
+      # The producer gives a send up before the handler stops waiting (sca.outbox.send-timeout), so a send the handler
+      # reports as failed is not delivered later beside its retry. Startup fails unless delivery.timeout.ms is below the
+      # send wait (#6 design D2). max.block.ms only keeps an attempt against a dead broker short.
+      properties:
+        max.block.ms: 3000
+        request.timeout.ms: 4000
+        delivery.timeout.ms: 5000
 
 # The transactional outbox (ADR 0022, design D9 and D11). Flyway owns the tables (V2__5_create_outbox_tables.sql),
 # so namastack never creates them, in any profile.
@@ -30,11 +38,27 @@ namastack:
     processing:
       # Completed records are deleted; the 2.0.0 default keeps them. Tests that inspect rows set this to false.
       delete-completed-records: true
-    # Retries keep namastack's defaults (3 retries, exponential backoff) until #6. namastack 2.0.0 has no no-limit
-    # setting: #6 sets retry.max-retries to 2147483647 (Integer.MAX_VALUE), which failure_count can never exceed,
-    # with a 60 s cap on the backoff (design D2).
+      # A failing record holds back later records with the same key, so one Instrument's events never overtake each
+      # other (system design §3.1). This is namastack's default, pinned because ordering depends on it.
+      stop-on-first-failure: true
+    # A record is retried until Kafka takes it (ADR 0022). namastack 2.0.0 has no no-limit setting: max-retries is
+    # Integer.MAX_VALUE, which an INT failure_count can never exceed. The backoff doubles from 1 s to a 60 s cap
+    # (#6 design D1). The test profile shortens the delays only.
+    retry:
+      policy: exponential
+      max-retries: 2147483647
+      exponential:
+        initial-delay: 1s
+        multiplier: 2.0
+        max-delay: 60s
 
 sca:
+  # How each outbox record is sent and when a failing one is reported as stuck (#6 design D3, D4).
+  outbox:
+    # The synchronous wait for one send, as system design §3.1 states.
+    send-timeout: 10s
+    # A record still failing this long after it was published logs at ERROR and counts sca.outbox.records.stuck.
+    stuck-after: 5m
   embedding:
     # Read by EmbeddingPort once E2 adds it (design D6).
     base-url: ${EMBEDDING_BASE_URL:http://localhost:8090}

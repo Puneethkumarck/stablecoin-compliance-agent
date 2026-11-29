@@ -37,6 +37,15 @@ public final class FreshDatabaseContext implements AutoCloseable {
      * @param properties extra {@code name=value} properties, for example a setting under test
      */
     public static FreshDatabaseContext start(String... properties) {
+        return startWithKafka(KAFKA.getBootstrapServers(), properties);
+    }
+
+    /**
+     * Like {@link #start(String...)}, on another broker, for example {@link OutageKafka}'s proxied address. The
+     * address can't be passed as one of the properties: a repeated command-line option is joined with the first, not
+     * put in its place (#6 design D6).
+     */
+    public static FreshDatabaseContext startWithKafka(String bootstrapServers, String... properties) {
         var databaseName = "ingester_fresh_" + UUID.randomUUID().toString().replace("-", "");
         execute("CREATE DATABASE " + databaseName);
         try {
@@ -45,7 +54,7 @@ public final class FreshDatabaseContext implements AutoCloseable {
                     "--spring.datasource.url=" + jdbcUrl(databaseName),
                     "--spring.datasource.username=" + POSTGRES.getUsername(),
                     "--spring.datasource.password=" + POSTGRES.getPassword(),
-                    "--spring.kafka.bootstrap-servers=" + KAFKA.getBootstrapServers()));
+                    "--spring.kafka.bootstrap-servers=" + bootstrapServers));
             Arrays.stream(properties).map(property -> "--" + property).forEach(arguments::add);
             var context = new SpringApplicationBuilder(IngesterApplication.class)
                     .profiles("test")
