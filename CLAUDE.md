@@ -57,7 +57,7 @@ Inside each deployable the architecture is hexagonal and dependencies point `app
 - **Mocks:** BDD Mockito (`given(...).willReturn(...)`). Match arguments with `eqIgnoringTimestamps()` and `eqIgnoring()` from TestUtils.
 - **Names:** test methods are `should*` in camelCase; fixtures are `SOME_*` constants in `src/testFixtures/`.
 - **Where tests go:** unit tests and ArchUnit in `src/test`, integration tests in `src/integration-test` (Testcontainers pgvector), business/E2E tests in `src/business-test` and the evaluation suite in `src/evaluation-test`.
-- **The model:** stub it behind its port in every test layer. Only the separate `evaluationTest` task uses the real model. It scores the approved test set, and CI runs it as a merge gate on every pull request that changes more than documentation.
+- **The model:** stub it behind its port in every test layer. Only the separate `evaluationTest` task uses the real model. It scores the approved test set, and CI runs it as a merge gate on every pull request except one that changes only documentation and the web app (`web/`).
 
 ## Naming decisions
 

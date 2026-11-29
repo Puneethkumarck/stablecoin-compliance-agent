@@ -6,6 +6,9 @@
 #   scripts/compose-smoke.sh
 #
 # SMOKE_WAIT_TIMEOUT (seconds, default 600) bounds each wait for the services to become healthy.
+# DEPLOYABLE_JARS=prebuilt makes the images copy the deployable jars already built on the host
+# (./gradlew :ingester:ingester-app:bootJar :answering:answering-app:bootJar), as CI does (#51 design D11).
+# The default, build, compiles them inside the image build.
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
@@ -337,6 +340,15 @@ schema_history_counts() {
     echo "ingester=$(psql_admin ingester 'SELECT count(*) FROM flyway_schema_history')" \
         "answering=$(psql_admin answering 'SELECT count(*) FROM flyway_schema_history')"
 }
+
+# A prebuilt image build copies these jars; check them here, before any image is built (#51 design D11).
+PREBUILT_JARS=(ingester/ingester-app/build/libs/ingester-app.jar answering/answering-app/build/libs/answering-app.jar)
+if [ "${DEPLOYABLE_JARS:-build}" = prebuilt ]; then
+    for jar in "${PREBUILT_JARS[@]}"; do
+        [ -f "$jar" ] || abort "DEPLOYABLE_JARS=prebuilt but $jar is missing: run ./gradlew :ingester:ingester-app:bootJar :answering:answering-app:bootJar first"
+    done
+    pass "prebuilt jars present: ${PREBUILT_JARS[*]}"
+fi
 
 echo "--- Starting from empty volumes ---"
 docker compose down -v --remove-orphans

@@ -13,19 +13,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Decides whether the jobs below are needed: they are skipped when only documentation changed.
-  # A skipped job still reports its check as passed, so a docs-only pull request can merge.
-  # If this job fails, the jobs below still run (their if: allows an empty output).
+  # Decides whether the job below is needed, from the changed files (scripts/ci-changes.sh): it is skipped
+  # when only documentation and web/ changed (gradle=false), which cannot change an Answer (owner decision, #51).
+  # A skipped job still reports its check as passed, so such a pull request can merge.
+  # If this job fails, the output is empty and the job below runs (its if: allows an empty output).
   changes:
     name: changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      code: ${{ steps.diff.outputs.code }}
+      gradle: ${{ steps.diff.outputs.gradle }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      # Before the decision, so a broken rule can't skip its own test (see ci.yml).
+      - name: Test the change rules
+        run: scripts/ci-changes-test.sh
 
       - name: Detect code changes
         id: diff
@@ -40,7 +45,7 @@ jobs:
   evaluationTest:
     name: evaluationTest
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.gradle != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

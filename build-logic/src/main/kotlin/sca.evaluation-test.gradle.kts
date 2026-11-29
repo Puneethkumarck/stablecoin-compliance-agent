@@ -15,6 +15,10 @@ testing {
                 testTask.configure {
                     useJUnitPlatform { includeTags("evaluation") }
                     failOnNoDiscoveredTests = false
+                    // It scores with the real model, which is no Gradle input, so a cached or up-to-date
+                    // result would skip scoring a change (system design §19). It runs whenever it is asked for.
+                    outputs.cacheIf("The evaluation suite scores with the real model") { false }
+                    outputs.upToDateWhen { false }
                 }
             }
         }

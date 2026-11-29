@@ -141,7 +141,7 @@ The project uses **four physically separated test source sets**:
 | **Integration** | `src/integration-test/java/` | Spring context, DB, WireMock | Medium |
 | **Business** | `src/business-test/java/` | Full E2E flows, real server | Slow |
 
-A fifth **evaluation** suite scores answers against the approved test set using the real model. It lives only in Answering (`src/evaluation-test/java/`), runs as its own task in CI on every pull request that changes more than documentation, and never runs inside `./gradlew test`, `check` or `build`. See [15. Testing Model-Backed Code](#15-testing-model-backed-code).
+A fifth **evaluation** suite scores answers against the approved test set using the real model. It lives only in Answering (`src/evaluation-test/java/`), runs as its own task in CI on every pull request except one that changes only documentation and the web app (`web/`), and never runs inside `./gradlew test`, `check` or `build`. See [15. Testing Model-Backed Code](#15-testing-model-backed-code).
 
 The build logic itself is tested separately. The convention plugins in `build-logic/` (toolchain, Spotless, JaCoCo, test tiers, module rules) have Gradle TestKit **functional tests** in `build-logic/src/functionalTest/`. Each one runs a small fixture build and asserts that it passes or fails. They are not a fifth source set of the deployables. They run in `build-logic`'s `check`, and the root `check` includes that.
 
@@ -1016,7 +1016,8 @@ Scoring against the approved test set (PRD section 8: 100% supported claims, 100
 
 - It is **not** part of `./gradlew test`, `check` or `build`, so local builds stay free and offline.
 - It is a separate task, `./gradlew evaluationTest`. It needs a real API key once the Test set has Approved answers (E6). Until then the suite has no tests, so it runs and passes with no key.
-- PRD §8.1 requires it to "run automatically on every change to the system", so CI runs it as a **merge gate on every pull request**, with the key as a CI secret: a pull request cannot merge unless the quality bar (PRD §8.2) is met. It does not run on every push (decided by the owner, 2026-11-28), and a documentation-only pull request skips it, because it cannot change an Answer (decided by the owner, 2026-11-29).
+- PRD §8.1 requires it to "run automatically on every change to the system", so CI runs it as a **merge gate on every pull request**, with the key as a CI secret: a pull request cannot merge unless the quality bar (PRD §8.2) is met. It does not run on every push (decided by the owner, 2026-11-28), and a pull request that changes only documentation skips it, because it cannot change an Answer (decided by the owner, 2026-11-29). So does one that changes only documentation and the web app in `web/` (decided by the owner, 2026-11-29, #51).
+- It is never restored from the build cache or treated as up to date: it scores with the real model, which is no Gradle input, so it runs every time it is asked for.
 - It lives in a separate `src/evaluation-test/java/` source set with its own `evaluationTest` Gradle task, and its tests are tagged `@Tag("evaluation")`. `test`, `check` and `build` never include it.
 
 ---
