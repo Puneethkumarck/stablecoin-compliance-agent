@@ -8,8 +8,8 @@
 
 ## 2. Change detection (D4, D6)
 
-- [ ] 2.1 Write `scripts/ci-changes-test.sh` (a shell test; no Gradle tier) with the D6 cases (documentation only, web source only, each web runtime path, `docker/web.Dockerfile`, `compose.yaml`, backend files, a mix, moved files, a base that moved past the merge base, empty / all-zero / unknown base), each throwaway repository with its own git identity, expecting the `code`, `gradle` and `smoke` values of D4; verify it fails against today's script
-- [ ] 2.2 Extend `scripts/ci-changes.sh` to print and write `code`, `gradle` and `smoke`, diff with `--no-renames`, with any doubt setting all three to `true`, and update its header comment; verify `scripts/ci-changes-test.sh` passes on macOS bash 3.2 and in `bash:5` in Docker
+- [x] 2.1 Write `scripts/ci-changes-test.sh` (a shell test; no Gradle tier) with the D6 cases (documentation only, web source only, each web runtime path, `docker/web.Dockerfile`, `compose.yaml`, backend files, a mix, moved files, a base that moved past the merge base, empty / all-zero / unknown base), each throwaway repository with its own git identity, expecting the `code`, `gradle` and `smoke` values of D4; verify it fails against today's script
+- [x] 2.2 Extend `scripts/ci-changes.sh` to print and write `code`, `gradle` and `smoke`, diff with `--no-renames`, with any doubt setting all three to `true`, and update its header comment; verify `scripts/ci-changes-test.sh` passes on macOS bash 3.2 and in `bash:5` in Docker
 
 ## 3. Workflows (D4, D5, D6)
 
