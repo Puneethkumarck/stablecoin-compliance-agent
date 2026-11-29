@@ -11,7 +11,7 @@ The owner confirmed design D2, D3 and D4 on 2026-11-29.
 - [x] 1.1 Add the dependencies:
   - the catalog: `namastack = "2.0.0"` and `namastack-outbox-starter-jdbc`, with a comment giving the date and the Maven Central check
   - `ingester-app` `implementation`: `libs.namastack.outbox.starter.jdbc` and `spring-boot-starter-kafka`
-  - `ingester-app` `integrationTestImplementation`: `testFixtures(project(":ingester:ingester-api"))`, plus whatever the tests need to read the database and Kafka
+  - `ingester-app` `testFixturesApi`: `testFixtures(project(":ingester:ingester-api"))`, so every test tier gets the contract's fixtures, and `kafka-clients` for `KafkaTopicReader`. `integrationTestImplementation`: the namastack starter, `spring-kafka`, `spring-tx` and `jackson-databind`, which the tests use directly
   - a root `.gitattributes` with `ingester/ingester-api/src/testFixtures/resources/wire-format/** -text` (D10)
 
   Verify:
@@ -71,7 +71,7 @@ The owner confirmed design D2, D3 and D4 on 2026-11-29.
 
   In the test profile, set `polling.fixed.interval: 200ms`. Verify `IngesterApplicationIT` and `IngesterHealthIT` still pass.
 - [x] 5.3 Add the fresh-database helper to the ingester's `testFixtures` (D9). It creates a database with a random name in the shared container, starts a context on it with `SpringApplicationBuilder` and the `test` profile, and on close shuts the context and drops the database. Verify with a short test that a database it created is gone after close.
-- [x] 5.4 Integration test, test-first: start against an empty database (spec "Start against an empty database", D9). Use the helper. Assert the context is UP, the three `ingester_outbox_*` tables exist, `flyway_schema_history` records version 2, and no `ERROR` log from `io.namastack` or SQL errors appear across at least two polling cycles. Verify it passes.
+- [x] 5.4 Integration test, test-first: start against an empty database (spec "Start against an empty database", D9). Use the helper. Assert the context is UP, the three `ingester_outbox_*` tables exist, `flyway_schema_history` records version 2, and no `ERROR` log from `io.namastack` or SQL errors appear across at least two polling cycles. Also assert that `outboxInstanceRegistry` depends on `flywayInitializer`, so the ordering 5.5 adds is observable. Verify it passes.
 - [x] 5.5 Add the `DependsOnDatabaseInitializationDetector` for namastack's database-touching beans (`OutboxInstanceRegistry`, `PartitionCoordinator`, `OutboxProcessingScheduler`, `OutboxCompletionBatcher`), registered in `META-INF/spring.factories` (D9). Unit-test that it reports those bean types. Verify the unit test and 5.4 pass.
 - [x] 5.6 Update `IngesterSchemaMigrationIT` so it still checks the baseline and also checks that migration 2 was applied. Verify that it passes.
 
@@ -103,7 +103,7 @@ The owner confirmed design D2, D3 and D4 on 2026-11-29.
 ## 8. Final checks
 
 - [x] 8.1 Run `./gradlew spotlessApply`, then `DOCKER_HOST=unix://$HOME/.orbstack/run/docker.sock ./gradlew build`. Verify `BUILD SUCCESSFUL`, and that the ingester's test counts went up by the new tests (learnings: check counts, not just success).
-- [x] 8.2 Run the Compose smoke check (`docker compose up` with health). Verify the ingester reports healthy and the `source.fetch-failed` topic exists on the Compose broker.
+- [ ] 8.2 Add a check to `scripts/compose-smoke.sh` that `source.fetch-failed` exists on the Compose broker with three partitions, then run it. Verify every check passes, the ingester's health and the new topic check included.
 - [x] 8.3 Run `openspec validate 5-ingester-publishes-source-fetch-failed-through-the-outbox --strict`. Verify that it passes.
 
 ## Workflow follow-up

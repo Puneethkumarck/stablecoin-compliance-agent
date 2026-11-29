@@ -94,7 +94,7 @@ A package-private `@Configuration` in `infrastructure/messaging` declares a `New
 - **Why it is belt and braces:** in 2.0.0 those beans are all `SmartLifecycle` and do their work in `start()`, which already runs after every singleton, including Flyway's initializer. The explicit ordering keeps that true if a later namastack release moves work into a constructor or init callback.
 - **The regression test:** it starts the application against a database newly created for that test. The shared container's main database is already migrated by earlier contexts, so it cannot show a race.
   - A reusable fresh-database helper in the ingester's `testFixtures` runs `CREATE DATABASE` with a random name in the shared container. The test starts the context on it with `SpringApplicationBuilder` and the `test` profile (management port 0), and captures the output.
-  - It asserts health UP, the tables present, the migration recorded, and no `ERROR` from `io.namastack` or SQL state errors over a few polling cycles.
+  - It asserts health UP, the tables present, the migration recorded, and no `ERROR` from `io.namastack` or SQL state errors over a few polling cycles, and that `outboxInstanceRegistry` depends on `flywayInitializer`, which shows the detector took effect.
   - Afterwards it closes the context and drops the database.
 
 ### D10. Wire-format fixture
@@ -116,7 +116,7 @@ A package-private `@Configuration` in `infrastructure/messaging` declares a `New
 - **Why a fresh database:** see D12. Those tests read outbox rows, and on the shared database another context's poller could drain them first.
 
 ### D12. Test isolation on the shared broker
-- **Unique keys:** each integration test publishes with its own Official source id, and reads the topic with its own consumer group, keeping only its key.
+- **Unique keys:** each integration test publishes with its own Official source id and keeps only its key. It reads the topic with `KafkaTopicReader`, which assigns every partition itself and starts from the end offsets it read before publishing. It joins no consumer group, so it has no group rebalance to wait for and no committed offsets to clean up.
 - **Shared outbox tables:** every cached test context uses the same `ingester_test` database. Each live context registers its own namastack instance and takes a share of the partitions, so any context's poller may drain a row another context scheduled. Kafka-side assertions don't care which context sends the record. Assertions on outbox rows or completion settings do, so they run on a fresh database (D9 helper).
 - **Polling interval:** the test profile sets `namastack.outbox.polling.fixed.interval` to 200 ms to keep the suite fast.
 - **"Nothing arrives within a bounded wait"** polls for 5 s, about 25 polling cycles at 200 ms. That leaves a wide margin over the instance heartbeat and rebalance (5 s and 10 s defaults) for a newly started context.
