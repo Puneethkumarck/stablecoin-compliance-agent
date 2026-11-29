@@ -28,12 +28,12 @@
 
 ## 6. CI evidence
 
-- [ ] 6.1 Record the CI evidence: the cold `./gradlew build` (199 s on run 46303232531, accepted by the owner), `FROM-CACHE` on its re-run (19 s), and, on this pull request's final head, the `compose-smoke` image-build phase measurably shorter than the 135 s on PR #50 with all three checks passing; record the before-and-after table and run links in the pull request body
+- [x] 6.1 Record the CI evidence: the cold `./gradlew build` (199 s on run 46303232531, accepted by the owner), `FROM-CACHE` on its re-run (19 s), and, on this pull request's final head, the `compose-smoke` image-build phase measurably shorter than the 135 s on PR #50 with all three checks passing; record the before-and-after table and run links in the pull request body
 - [x] 6.2 Open throwaway pull requests into this branch from `probe/51-*` branches, one changing only a `web/src/` file and one only a `web/nginx/` file, and wait for their runs; verify the first reports all three checks passed with `./gradlew build`, smoke and evaluation not run, and the second runs smoke and skips `./gradlew build` and evaluation; record the results in this pull request, then close them and delete their branches
 
 ## 7. Final checks
 
-- [ ] 7.1 Run `./gradlew spotlessApply` and `./gradlew build`; verify it is green and the docs from 5.1 are committed
+- [x] 7.1 Run `./gradlew spotlessApply` and `./gradlew build`; verify it is green and the docs from 5.1 are committed
 
 ## Workflow follow-up
 
