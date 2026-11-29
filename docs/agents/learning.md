@@ -30,6 +30,8 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **To override a setting when starting the app from a test with `SpringApplicationBuilder`, pass it as a `--name=value` argument to `run(...)`, not through `.properties(...)`.** Builder properties are defaults, so `application.yml` wins over them. `FreshDatabaseContext` connected to `localhost:5432` instead of the container until the datasource URL became an argument. (2026-11-29, #5)
 - **Seed a wire-format fixture from a live record, not by hand.** Boot's Jackson 3 `JsonMapper` writes a record's components in declaration order, not alphabetically, so a hand-written `value.json` was wrong. The wire-format IT writes the live record to `build/wire-format/` on a mismatch; copy it from there. (2026-11-29, #5)
 - **Assert on log output captured while the context is open, and treat an `ERROR` from `OutboxInstanceRegistry` at the end of an integration run as shutdown noise.** The Testcontainers shutdown hook stops PostgreSQL while Spring's hook is still closing the cached contexts, so the registry logs "terminating connection due to unexpected postmaster exit". `IngesterEmptyDatabaseStartupIT` checks its output before closing. (2026-11-29, #5)
+- **A test context started with `SpringApplicationBuilder` gets no random port, so pass `--server.port=0`.** Answering's `application.yml` serves on 8080, so its `FreshDatabaseContext` would clash with a local Compose Answering. The ingester's copy needed nothing, because its server port is `-1`. (2026-11-29, #7)
+- **A Kafka test that asserts "nothing was recorded" must first wait for a later record with the same key.** Same-key records stay in order on one partition, so the sentinel's row proves the earlier records were handled. Without it, the duplicate and wrong-type tests pass before the consumer has even read the record. (2026-11-29, #7)
 
 ## Versions and dependencies
 
@@ -37,6 +39,8 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Filter preview versions out of Maven Central's `<release>` tag.** It is sometimes a beta: MapStruct 1.7.0.Beta2 and WireMock 4.0.0-beta were listed while 1.6.3 and 3.13.2 were the stable releases. (2026-11-28, #2)
 - **Spring AI 2.1.0 manages Anthropic Java SDK 3.8.0, not the latest 3.14.0.** Read the resolved version from the dependency tree. (2026-11-28, #2)
 - **Spring AI's pgvector store needs an `EmbeddingModel` bean, and the Anthropic starter provides none.** Stub one in any check that starts both starters. (2026-11-28, #2)
+- **Spring Kafka 4.2's JSON type mapper always trusts `java.lang` and `java.util`, and `addTrustedPackages` only adds to that list.** To accept only contract types, set a `JacksonJsonTypeResolver` on the deserializer, as `KafkaConsumerConfiguration` does. A `java.util.HashMap` type header otherwise deserializes and only fails later, as a `ClassCastException` in the listener. (2026-11-29, #7)
+- **Boot 4.2's listener container factory ignores a `ConsumerFactory<String, X>` bean, yet that bean still makes Boot's own factory back off.** Boot injects `ConsumerFactory<Object, Object>`. Set deserializers on Boot's factory through a `DefaultKafkaConsumerFactoryCustomizer` instead. (2026-11-29, #7)
 
 ## Git and GitHub
 
@@ -68,3 +72,4 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Give a Gradle BuildKit cache mount `sharing=locked` when Compose builds several images from it.** The parallel builds failed on CI with "Timeout waiting to lock journal cache". A warm local cache hid it, so clear the build cache (`docker builder prune -af`) before trusting a local image build. (2026-11-28, #3)
 - **Under `set -o pipefail`, don't end a pipe with `grep -q` on a long input.** `grep -q` exits at its first match, the writer gets SIGPIPE, and the pipe reports failure. The smoke check failed on CI with "kafka does not have X: X". Capture the output first and match it with `grep -q pattern <<<"$output"`. (2026-11-28, #3)
 - **The TEI embedding image is amd64 only.** Give its Compose service `platform: linux/amd64`, so OrbStack runs it under Rosetta. (2026-11-28, #3)
+- **A Compose smoke run with no unknown-topic warning doesn't test start order.** It means the ingester created the topic before Answering subscribed. To check that Answering recovers, start it without the ingester, then start the ingester and time the partition assignment. (2026-11-29, #7)

@@ -44,16 +44,14 @@ class JpaInboxRepositoryAdapterIT extends FullContextIntegrationTest {
     void shouldRecordEventAsOneRow() {
         // given
         var event = freshEvent();
-        var expected = List.of(rowOf(event));
+        var expected = new Outcome(true, List.of(rowOf(event)));
 
         // when
         var recorded = record(event);
 
         // then
-        assertThat(recorded).isTrue();
-        assertThat(inboxRows.byEventId(event.eventId()))
-                .usingRecursiveComparison()
-                .isEqualTo(expected);
+        var actual = new Outcome(recorded, inboxRows.byEventId(event.eventId()));
+        assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
     }
 
     @Test
@@ -62,16 +60,14 @@ class JpaInboxRepositoryAdapterIT extends FullContextIntegrationTest {
         var event = freshEvent();
         record(event);
         var redelivery = event.toBuilder().partition(2).offset(99L).build();
-        var expected = List.of(rowOf(event));
+        var expected = new Outcome(false, List.of(rowOf(event)));
 
         // when
         var recorded = record(redelivery);
 
         // then
-        assertThat(recorded).isFalse();
-        assertThat(inboxRows.byEventId(event.eventId()))
-                .usingRecursiveComparison()
-                .isEqualTo(expected);
+        var actual = new Outcome(recorded, inboxRows.byEventId(event.eventId()));
+        assertThat(actual).usingRecursiveComparison().isEqualTo(expected);
     }
 
     private boolean record(InboxEvent event) {
@@ -93,4 +89,6 @@ class JpaInboxRepositoryAdapterIT extends FullContextIntegrationTest {
                 (SourceFetchFailed) event.payload(),
                 event.receivedAt());
     }
+
+    private record Outcome(boolean recorded, List<InboxRow> rows) {}
 }

@@ -6,7 +6,6 @@ import static dev.stablecoin.agent.answering.domain.model.InboxEventFixtures.SOM
 import static java.time.ZoneOffset.UTC;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.then;
 
 import dev.stablecoin.agent.answering.domain.port.InboxRepository;
 import java.time.Clock;
@@ -38,8 +37,8 @@ class RecordInboxEventHandlerTest {
         var recorded = handler.handle(SOME_RECORD_INBOX_EVENT_COMMAND);
 
         // then
+        // The strict stub returns true only for the exact InboxEvent, stamped with the fixed clock.
         assertThat(recorded).isTrue();
-        then(inboxRepository).should().recordIfAbsent(SOME_INBOX_EVENT);
     }
 
     @Test
