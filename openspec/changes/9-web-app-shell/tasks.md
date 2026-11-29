@@ -23,7 +23,7 @@ Every npm command runs under Node 26.13.1 (design D2): on the host if it has tha
 
 ## 4. CI
 
-- [ ] 4.1 Add the web steps to the `build` job in `.github/workflows/ci.yml` (D4: before `./gradlew build`; `setup-node` v7, `node-version-file: web/.nvmrc`, npm cache on the lockfile; `npm ci`, `lint`, `typecheck`, `test`, `build` in `web/`); verify actionlint passes and the pull request's `build` check runs the web steps
+- [x] 4.1 Add the web steps to the `build` job in `.github/workflows/ci.yml` (D4: before `./gradlew build`; `setup-node` v7, `node-version-file: web/.nvmrc`, npm cache on the lockfile; `npm ci`, `lint`, `typecheck`, `test`, `build` in `web/`); verify actionlint passes and the pull request's `build` check runs the web steps
 
 ## 5. Docs
 
