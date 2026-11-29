@@ -134,8 +134,20 @@ The rule that decides which checks a change needs SHALL have automated tests tha
 - **THEN** its tests confirm that every check is needed
 
 ### Requirement: The smoke check builds the deployables in one Gradle run
-The Compose smoke check SHALL build both deployables' jars in a single Gradle run, shared by both deployable images, rather than one Gradle run per image.
+The Compose smoke check SHALL build both deployables' jars in a single Gradle run, shared by both deployable images, rather than one Gradle run per image. In CI that run SHALL happen on the runner, reusing the Gradle cache that CI keeps, and the images SHALL take the jars it built. A local image build SHALL still compile the jars itself, with no JDK needed on the host.
 
 #### Scenario: One Gradle run for both images
-- **WHEN** the smoke check builds the local system's images from an empty build cache
+- **WHEN** the smoke check builds the local system's images
 - **THEN** Gradle runs once and produces both deployables' jars, and each deployable's image contains its own jar
+
+#### Scenario: CI builds the jars outside Docker
+- **WHEN** the smoke check runs in CI
+- **THEN** the jars are built on the runner with the Gradle cache, and the image build runs no Gradle
+
+#### Scenario: Missing jars fail early
+- **WHEN** the smoke check is told to use jars built outside Docker and either jar is missing
+- **THEN** it fails before building any image, and names the missing jar
+
+#### Scenario: A local image build needs no host JDK
+- **WHEN** a developer builds the images locally without building the jars first
+- **THEN** the image build compiles both jars itself and succeeds

@@ -20,13 +20,15 @@
 
 - [x] 4.1 Split `docker/app.Dockerfile` into one `build` stage that runs both `bootJar` tasks and two final stages `ingester` and `answering`; set `build.target` in `compose.yaml`; verify after `docker builder prune -af` that `docker compose build ingester answering` runs Gradle once, each image holds its own jar, record the image-build time, and verify `scripts/compose-smoke.sh` passes
 
+- [ ] 4.2 Per D11: add the global `JARS` argument, the `prebuilt` stage and `FROM ${JARS} AS jars` to `docker/app.Dockerfile`; pass `JARS: ${DEPLOYABLE_JARS:-build}` in `compose.yaml`; let the two jars through `.dockerignore`; make `scripts/compose-smoke.sh` fail early when `DEPLOYABLE_JARS=prebuilt` and a jar is missing; in `ci.yml`, give `compose-smoke` `setup-java`, `setup-gradle` and a `bootJar` step, then run the smoke check with `DEPLOYABLE_JARS=prebuilt`; verify locally that `DEPLOYABLE_JARS=prebuilt scripts/compose-smoke.sh` passes without Gradle running in Docker, that the default path still passes, that the missing-jar check fails with its message, and that actionlint passes
+
 ## 5. Docs (D8)
 
 - [x] 5.1 Update every site in the D8 table to its new rule, citing the owner's decision on #51; verify each site reads as the table's "After" column and `git grep -n "more than documentation"` finds nothing outside `openspec/changes/archive/`
 
 ## 6. CI evidence
 
-- [ ] 6.1 Push one temporary commit with `cache-read-only: false` on the `build` job's `setup-gradle` and wait for its run to finish; verify its `./gradlew build` takes at least 30% less than 270 s and the smoke job's log shows one `bootJar` run and an image build shorter than ~2 min; re-run its `build` job and verify the log shows `FROM-CACHE`; push the revert, and verify all three checks pass on the new head; record the before-and-after table and the run links in the pull request body
+- [ ] 6.1 Record the CI evidence: the cold `./gradlew build` (199 s on run 46303232531, accepted by the owner), `FROM-CACHE` on its re-run (19 s), and, on this pull request's final head, the `compose-smoke` image-build phase measurably shorter than the 135 s on PR #50 with all three checks passing; record the before-and-after table and run links in the pull request body
 - [x] 6.2 Open throwaway pull requests into this branch from `probe/51-*` branches, one changing only a `web/src/` file and one only a `web/nginx/` file, and wait for their runs; verify the first reports all three checks passed with `./gradlew build`, smoke and evaluation not run, and the second runs smoke and skips `./gradlew build` and evaluation; record the results in this pull request, then close them and delete their branches
 
 ## 7. Final checks

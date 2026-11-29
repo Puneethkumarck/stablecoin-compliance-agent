@@ -78,7 +78,21 @@ It runs in two places:
 
 **Decided without the owner:** leave out the optional `type=gha` layer cache. Reason: every pull request changes the build context (`COPY . .`), so the builder stage misses the layer cache whenever Java or Gradle changed, which is the only case where the smoke check now builds those images with real work; the extra moving parts (a buildx container driver, the runtime token action, a CI-only Compose override) cost more than they would save.
 
-**Outcome, measured on CI (2026-11-29):** the shared stage works (one BuildKit vertex, one Gradle run), but it doesn't shorten the image-build phase: 135 s on PR #50 (76 s + 27 s of Gradle) against 132 s here (105 s of Gradle). The cost is the cold Gradle home in Docker (dependency download and the `build-logic` compile), not a duplicated build. Only a new mechanism would cut it, such as building the jars on the runner with the Gradle cache or persisting the cache mount between CI runs. The ticket specifies neither, so the ticket is parked for the owner to choose (task 6.1).
+**Outcome, measured on CI (2026-11-29):** the shared stage works (one BuildKit vertex, one Gradle run), but it doesn't shorten the image-build phase: 135 s on PR #50 (76 s + 27 s of Gradle) against 132 s here (105 s of Gradle). The cost is the cold Gradle home in Docker (dependency download and the `build-logic` compile), not a duplicated build. The owner then decided (comment on #51, 2026-11-29) that in CI the jars are built on the runner instead: D11.
+
+### D11. In CI, the smoke check builds the jars on the runner (owner decision)
+
+The `compose-smoke` job sets up Java and `setup-gradle` like `build` does. It runs `./gradlew :ingester:ingester-app:bootJar :answering:answering-app:bootJar` on the runner, restoring `main`'s Gradle home and build cache, so unchanged modules compile `FROM-CACHE`. It then runs `scripts/compose-smoke.sh` with `DEPLOYABLE_JARS=prebuilt`.
+
+`docker/app.Dockerfile` chooses where the jars come from with a global build argument, `JARS` (default `build`):
+- `build`: the D7 builder stage compiles both jars in Docker. Local `docker compose up --build` stays one command with no host JDK.
+- `prebuilt`: a `scratch` stage copies the two jars from `ingester/ingester-app/build/libs/` and `answering/answering-app/build/libs/`.
+
+`FROM ${JARS} AS jars` selects one of them, and BuildKit never builds the stage it doesn't use. Both final stages copy from `jars`. `compose.yaml` passes `JARS: ${DEPLOYABLE_JARS:-build}`.
+
+`.dockerignore` keeps excluding `**/build` but lets those two jar files through. Before building the images, `compose-smoke.sh` fails with a clear message when `DEPLOYABLE_JARS=prebuilt` and either jar is missing. Without that check, a stale or absent jar would surface only as an unclear `COPY` error.
+
+**Trade-off:** CI no longer exercises the in-Docker build path that local runs use. That path is the D7 stage, which builds the same two Gradle tasks, and the rest of the Dockerfile (the runtime stage and both final stages) is shared, so the only difference is where Gradle runs. A local `docker compose up --build` still uses it, and the README keeps documenting it.
 
 ### D8. Docs that state the skip rule move together
 
@@ -102,7 +116,7 @@ PRD §8.1 ("run automatically on every change to the system") and PRD row 41 ("m
 
 ### D10. Acceptance criteria without a scenario
 
-Some of the ticket's criteria are measurements or deliverables rather than behaviour that stays true, so they map to tasks, not spec scenarios: the cold build at least 30% faster than 270 s and `FROM-CACHE` on a real CI run (task 6.1), the smoke image build measurably shorter than ~2 min (task 6.1), a real web-only pull request (task 6.2), the docs describing the skip rules (task 5.1) and the before-and-after table in the pull request body (task 6.1). The rest map to scenarios in `build/ci` and `build/quality-gates`.
+Some of the ticket's criteria are measurements or deliverables rather than behaviour that stays true, so they map to tasks, not spec scenarios: the cold build faster than 270 s, 199 s measured and accepted by the owner in place of the 30% target (comment on #51, 2026-11-29), `FROM-CACHE` on a real CI run (task 6.1), the smoke image build measurably shorter than ~2 min (task 6.1, through D11), a real web-only pull request (task 6.2), the docs describing the skip rules (task 5.1) and the before-and-after table in the pull request body (task 6.1). The rest map to scenarios in `build/ci` and `build/quality-gates`.
 
 ## Risks / Trade-offs
 
