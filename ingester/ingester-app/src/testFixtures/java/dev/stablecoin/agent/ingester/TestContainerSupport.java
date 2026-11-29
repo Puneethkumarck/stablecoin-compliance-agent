@@ -24,6 +24,9 @@ public final class TestContainerSupport {
     /** Single-node KRaft broker, matching the Boot-managed Kafka client (PRD §9). */
     public static final String KAFKA_IMAGE = "apache/kafka:4.4.0";
 
+    /** Test-only: the proxy outage tests cut Kafka off with (PRD §9, #6 design D5). Not part of compose.yaml. */
+    public static final String TOXIPROXY_IMAGE = "ghcr.io/shopify/toxiproxy:2.13.0";
+
     public static PostgreSQLContainer postgres(String databaseName) {
         var image = DockerImageName.parse(POSTGRES_IMAGE).asCompatibleSubstituteFor("postgres");
         return new PostgreSQLContainer(image)
