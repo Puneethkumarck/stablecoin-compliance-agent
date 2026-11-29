@@ -58,4 +58,4 @@ It scores Answers against the approved Test set with the real model. It needs no
 scripts/compose-smoke.sh
 ```
 
-CI runs this on every push and pull request. It starts the local system from empty volumes, checks health, database isolation and configuration, restarts it, and removes it with its volumes at the end.
+CI runs this on every push and pull request that changes more than documentation. It starts the local system from empty volumes, checks health, database isolation and configuration, restarts it, and removes it with its volumes at the end.

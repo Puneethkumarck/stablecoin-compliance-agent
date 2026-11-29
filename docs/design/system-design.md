@@ -268,7 +268,7 @@ A `ChatModelPort` with **one method per role**. Configuration maps each role to 
 
 ## 19. Evaluation scoring
 
-`evaluationTest` scores every change against the Test set ([PRD §8](../PRD.md)). CI runs it as a merge gate on every pull request.
+`evaluationTest` scores every change against the Test set ([PRD §8](../PRD.md)). CI runs it as a merge gate on every pull request. A pull request that changes only documentation (`docs/`, `openspec/`, root Markdown and agent tooling) cannot change an Answer, so CI reports the check as skipped.
 
 - **Mechanical metrics are scored in code:** each Citation's Provision path against the Approved answer's backing Provisions (the approved unit or an ancestor of it); citability on the As-of date and no Draft in the Law section, against the timeline; a Gap admitted wherever the Approved answer is a Gap.
 - **Judgement metrics use a model judge:** correctness against the Approved answer, correctness on date questions, and meaning changed by a dropped sentence. The judge is its own role (Opus) with its own prompt, and gives a verdict on each key claim (`matches / contradicts / missing`).
