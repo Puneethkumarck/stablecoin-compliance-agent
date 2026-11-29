@@ -1,35 +1,15 @@
 package dev.stablecoin.agent.ingester;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static dev.stablecoin.agent.ingester.ArchitectureRules.ROOT;
+import static dev.stablecoin.agent.ingester.ArchitectureRules.classesInRootPackage;
+import static dev.stablecoin.agent.ingester.ArchitectureRules.productionClasses;
 
-import com.tngtech.archunit.core.domain.JavaClasses;
-import com.tngtech.archunit.core.importer.ClassFileImporter;
-import lombok.SneakyThrows;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.jar.JarFile;
 import org.junit.jupiter.api.Test;
 
 class IngesterRootPackageTest {
 
     @Test
     void shouldKeepEveryClassInRootPackage() {
-        classes().should().resideInAPackage("dev.stablecoin.agent.ingester..").check(productionClasses());
-    }
-
-    // The deployable's own production classes, which the test classpath holds as a jar or a directory.
-    @SneakyThrows
-    private static JavaClasses productionClasses() {
-        var location = Path.of(IngesterApplication.class
-                .getProtectionDomain()
-                .getCodeSource()
-                .getLocation()
-                .toURI());
-        if (Files.isDirectory(location)) {
-            return new ClassFileImporter().importPath(location);
-        }
-        try (var jar = new JarFile(location.toFile())) {
-            return new ClassFileImporter().importJar(jar);
-        }
+        classesInRootPackage(ROOT).check(productionClasses());
     }
 }

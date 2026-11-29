@@ -10,6 +10,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter")
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
@@ -19,11 +20,19 @@ dependencies {
     testFixturesApi("org.springframework.boot:spring-boot-starter-test")
     testFixturesApi("org.testcontainers:testcontainers-postgresql")
     testFixturesApi("org.testcontainers:testcontainers-kafka")
+    // RestControllerAbstractTest: MockMvc, and ApiError to read error bodies (implementation does not reach testFixtures).
+    testFixturesApi("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testFixturesImplementation(project(":answering:answering-api"))
 
     testImplementation(libs.archunit)
+    // Negative-test fixtures only: a JPA entity and a Pageable in the domain. Production has neither.
+    testImplementation("jakarta.persistence:jakarta.persistence-api")
+    testImplementation("org.springframework.data:spring-data-commons")
     // Schema tests read the migrated database with JdbcTemplate; health tests call actuator with RestClient.
     "integrationTestImplementation"("org.springframework:spring-jdbc")
     "integrationTestImplementation"("org.springframework:spring-web")
+    // The error-format probe controller's constraints; the validation starter reaches this suite only at runtime.
+    "integrationTestImplementation"("jakarta.validation:jakarta.validation-api")
 }
 
 // ComposeImagesTest compares the root compose.yaml with TestContainerSupport's images (design D13).
