@@ -20,7 +20,7 @@ context: |
 
 rules:
   proposal:
-    - Start with a link to the ticket (`Implements #<n>`) and its parent epic.
+    - "Start with a link to the ticket (`Implements #<n>`) and its parent epic."
     - Scope must match the ticket's acceptance criteria; anything extra goes under a "Not in this change" heading.
     - List every ADR and system-design section the change relies on.
   specs:
@@ -42,4 +42,4 @@ operations:
   archive:
     guidance:
       - Archive on the feature branch as the last commit of the ticket's pull request, once review is done, so main gets the code and the updated specs together.
-      - The pull request body says `Closes #<n>` so merging closes the ticket.
+      - "The pull request body says `Closes #<n>` so merging closes the ticket."
