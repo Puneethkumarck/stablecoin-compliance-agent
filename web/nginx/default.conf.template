@@ -1,0 +1,20 @@
+# Filled in by the nginx image's entrypoint at start: only ${ANSWERING_BASE_URL} comes from the environment.
+# The browser calls Answering only through /answering/ on this origin (design D3).
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+
+    location /answering/ {
+        # The trailing slash strips /answering/, so /answering/actuator/health reaches Answering's /actuator/health.
+        proxy_pass ${ANSWERING_BASE_URL}/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

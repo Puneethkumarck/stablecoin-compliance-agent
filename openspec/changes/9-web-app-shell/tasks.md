@@ -4,15 +4,15 @@ Every npm command runs under Node 26.13.1 (design D2): on the host if it has tha
 
 ## 1. Web app scaffold and toolchain
 
-- [ ] 1.1 Create `web/` with `package.json` (private, `type: module`, `engines.node` `>=26.13.1 <27`, scripts `dev`, `build`, `preview`, `lint`, `typecheck`, `test`), `.nvmrc` (26.13.1), `.npmrc` (`save-exact=true`, `engine-strict=true`), `index.html` with a `#root` element, `tsconfig` files with `strict`, `vite.config.ts` and `.dockerignore`; verify the files exist
-- [ ] 1.2 Re-confirm every version on npm, including Testing Library and jsdom, and install exact versions (D2: React 19.3.1, TypeScript 6.0.3, Vite 8.4.0, ESLint 10.16.0 and the rest); verify `npm ci` installs from the committed lockfile and `package.json` has no range or tag version
-- [ ] 1.3 Add `eslint.config.js` (flat config: `@eslint/js`, `typescript-eslint` type-checked, `react-hooks`), with `lint` running `eslint . --max-warnings 0`; verify a deliberate unused variable fails `npm run lint` and removing it passes
-- [ ] 1.4 Add `web/scripts/check-node-pin.mjs`, run by `npm run lint`, that fails when `docker/web.Dockerfile`'s `node:` version differs from `.nvmrc`; verify it fails on a mismatched version and passes on the matching one
+- [x] 1.1 Create `web/` with `package.json` (private, `type: module`, `engines.node` `>=26.13.1 <27`, scripts `dev`, `build`, `preview`, `lint`, `typecheck`, `test`), `.nvmrc` (26.13.1), `.npmrc` (`save-exact=true`, `engine-strict=true`), `index.html` with a `#root` element, `tsconfig` files with `strict`, `vite.config.ts` and `.dockerignore`; verify the files exist
+- [x] 1.2 Re-confirm every version on npm, including Testing Library and jsdom, and install exact versions (D2: React 19.3.1, TypeScript 6.0.3, Vite 8.4.0, ESLint 10.16.0 and the rest); verify `npm ci` installs from the committed lockfile and `package.json` has no range or tag version
+- [x] 1.3 Add `eslint.config.js` (flat config: `@eslint/js`, `typescript-eslint` type-checked, `react-hooks`), with `lint` running `eslint . --max-warnings 0`; verify a deliberate unused variable fails `npm run lint` and removing it passes
+- [x] 1.4 Add `web/scripts/check-node-pin.mjs`, run by `npm run lint`, that fails when `docker/web.Dockerfile`'s `node:` version differs from `.nvmrc`; verify it fails on a mismatched version and passes on the matching one
 
 ## 2. Landing page (unit tier: Vitest component test)
 
-- [ ] 2.1 Write failing component tests for the four outcomes in D6 (checking, reachable, answering but not up with the status named, not reachable on network error, timeout and non-health body), and one asserting the request goes to the relative path `/answering/actuator/health`, with `fetch` stubbed and test names starting `should`; verify `npm test` fails
-- [ ] 2.2 Implement `answeringHealth.ts` (the `/answering/actuator/health` call with a 5 s timeout) and the `App` landing page; verify `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` pass
+- [x] 2.1 Write failing component tests for the four outcomes in D6 (checking, reachable, answering but not up with the status named, not reachable on network error, timeout and non-health body), and one asserting the request goes to the relative path `/answering/actuator/health`, with `fetch` stubbed and test names starting `should`; verify `npm test` fails
+- [x] 2.2 Implement `answeringHealth.ts` (the `/answering/actuator/health` call with a 5 s timeout) and the `App` landing page; verify `npm test`, `npm run typecheck`, `npm run lint` and `npm run build` pass
 - [ ] 2.3 Configure the Vite dev server to forward `/answering/` to `ANSWERING_BASE_URL` (default `http://localhost:8080`) with the prefix stripped; verify `npm run dev` against a local Answering shows "reachable", `grep -ri ingester web/src web/dist web/vite.config.ts` finds nothing, and `grep -rE 'answering:8080|localhost:8080|http://' web/dist` finds nothing
 
 ## 3. Web image and Compose service
