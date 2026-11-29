@@ -28,7 +28,8 @@ import org.springframework.kafka.support.serializer.JacksonJsonTypeResolver;
  * only when its {@code __TypeId__} header names one of the ingester's event records: Spring Kafka's trusted packages
  * always include {@code java.lang} and {@code java.util}, so they can't hold values to the contract on their own.
  * Anything else fails inside the deserializer, which {@link ErrorHandlingDeserializer} reports as a deserialization
- * failure instead of letting it reach the listener.
+ * failure instead of letting it reach the listener. So does a missing or non-UUID {@code X-Event-Id}, checked before
+ * the value is read (#8 design D1).
  */
 @Configuration
 class KafkaConsumerConfiguration {
@@ -46,7 +47,8 @@ class KafkaConsumerConfiguration {
     private static void customize(DefaultKafkaConsumerFactory<?, ?> factory, JsonMapper jsonMapper) {
         var typed = (DefaultKafkaConsumerFactory<String, IngesterEvent>) factory;
         typed.setKeyDeserializerSupplier(() -> new ErrorHandlingDeserializer<>(new StringDeserializer()));
-        typed.setValueDeserializerSupplier(() -> new ErrorHandlingDeserializer<>(valueDeserializer(jsonMapper)));
+        typed.setValueDeserializerSupplier(
+                () -> new ErrorHandlingDeserializer<>(new EventIdCheckingDeserializer(valueDeserializer(jsonMapper))));
     }
 
     private static Deserializer<IngesterEvent> valueDeserializer(JsonMapper jsonMapper) {
