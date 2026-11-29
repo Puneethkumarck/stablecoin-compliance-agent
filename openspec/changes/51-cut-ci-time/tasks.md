@@ -18,7 +18,7 @@
 
 ## 4. Smoke image build (D7)
 
-- [ ] 4.1 Split `docker/app.Dockerfile` into one `build` stage that runs both `bootJar` tasks and two final stages `ingester` and `answering`; set `build.target` in `compose.yaml`; verify after `docker builder prune -af` that `docker compose build ingester answering` runs Gradle once, each image holds its own jar, record the image-build time, and verify `scripts/compose-smoke.sh` passes
+- [x] 4.1 Split `docker/app.Dockerfile` into one `build` stage that runs both `bootJar` tasks and two final stages `ingester` and `answering`; set `build.target` in `compose.yaml`; verify after `docker builder prune -af` that `docker compose build ingester answering` runs Gradle once, each image holds its own jar, record the image-build time, and verify `scripts/compose-smoke.sh` passes
 
 ## 5. Docs (D8)
 

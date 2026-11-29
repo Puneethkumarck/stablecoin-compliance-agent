@@ -80,8 +80,7 @@ services:
     build:
       context: .
       dockerfile: docker/app.Dockerfile
-      args:
-        MODULE: ingester/ingester-app
+      target: ingester
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/ingester
       DB_USERNAME: ingester
@@ -109,8 +108,7 @@ services:
     build:
       context: .
       dockerfile: docker/app.Dockerfile
-      args:
-        MODULE: answering/answering-app
+      target: answering
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/answering
       DB_USERNAME: answering
