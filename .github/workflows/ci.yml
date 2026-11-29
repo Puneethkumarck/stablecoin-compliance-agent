@@ -1,7 +1,10 @@
 name: CI
 
+# Branches are checked by their pull request; push runs only on main, where merges land. A first push of a new
+# branch has no "before" commit, so it would otherwise run every job even for a documentation-only change.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -68,11 +71,12 @@ jobs:
 
   # Starts the whole local system from empty volumes and checks health, isolation and configuration (design D11).
   # It runs outside ./gradlew build, so the build never builds images or starts Compose.
-  # The job name "compose-smoke" is stable; whether it is a required check is the owner's decision.
+  # The job name "compose-smoke" is a required status check on main (branch protection).
+  # Pull requests only: the merge to main already passed it on its pull request, so a push run would repeat it.
   compose-smoke:
     name: compose-smoke
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

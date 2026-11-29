@@ -41,7 +41,6 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 ## Git and GitHub
 
 - **After committing a new folder, confirm it is tracked with `git ls-files <dir>`.** The `build/` ignore rule silently matched `openspec/**/specs/build/`, and the spec deltas were missing from a commit. (2026-11-28, #2)
-- **This repository is private on GitHub Free, where branch protection and rulesets return 403.** Required checks need the repository public or on Pro, which is the owner's decision. (2026-11-28, #2)
 - **Read review comments from each review's own endpoint as well:** `gh api repos/{owner}/{repo}/pulls/<n>/reviews/<id>/comments`. Comments in a pending review don't appear in `pulls/<n>/comments`. (2026-11-28, #26)
 - **Put pull-request-only checks in their own workflow.** A job skipped by `if:` still reports a check, and a skipped check satisfies a required check. (2026-11-28, #2)
 
