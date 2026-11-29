@@ -49,13 +49,13 @@ Work on `feature/4-hexagonal-layout-archunit-and-error-format`. The integration 
 
 ## 3. Error codes
 
-- [ ] 3.1 Unit (`src/test`), test-first:
+- [x] 3.1 Unit (`src/test`), test-first:
   - `ErrorCodes.code(2)` is `SCA-ANS-0002` in Answering
   - `code(51)` is `SCA-ING-0051` in the ingester
   - `code(0)`, `code(-1)` and `code(10000)` throw `IllegalArgumentException` in both
 
   Verify the tests fail before 3.2.
-- [ ] 3.2 Add Answering's `application/controller/ErrorCodes` (0001, 0002, 0050, with the reserved codes in a comment) and the ingester's `domain/exceptions/ErrorCodes` (the helper and the ranges only, with a Javadoc saying codes are for logs and failure events) (D8). Verify that 3.1 passes and that `*ArchitectureTest` still passes.
+- [x] 3.2 Add Answering's `application/controller/ErrorCodes` (0001, 0002, 0050, with the reserved codes in a comment) and the ingester's `domain/exceptions/ErrorCodes` (the helper and the ranges only, with a Javadoc saying codes are for logs and failure events) (D8). Verify that 3.1 passes and that `*ArchitectureTest` still passes.
 
 ## 4. Answering's error format
 
