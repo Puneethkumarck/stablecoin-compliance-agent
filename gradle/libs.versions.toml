@@ -13,6 +13,9 @@ jacoco = "0.8.16"
 mapstruct = "1.6.3"
 wiremock = "3.13.2"
 archunit = "1.5.1"
+# namastack outbox 2.0.0: latest on Maven Central, released 2026-11-20, checked 2026-11-29. Built against
+# spring-boot-dependencies 4.2.0 (its Gradle module metadata). PRD §9 records the three checks.
+namastack = "2.0.0"
 
 [libraries]
 # Gradle plugins, used as dependencies of build-logic
@@ -29,3 +32,4 @@ mapstruct = { module = "org.mapstruct:mapstruct", version.ref = "mapstruct" }
 mapstruct-processor = { module = "org.mapstruct:mapstruct-processor", version.ref = "mapstruct" }
 wiremock = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
 archunit = { module = "com.tngtech.archunit:archunit-junit6", version.ref = "archunit" }
+namastack-outbox-starter-jdbc = { module = "io.namastack:namastack-outbox-starter-jdbc", version.ref = "namastack" }

@@ -53,7 +53,10 @@ The ingester tells Answering about everything through **events on Kafka**, publi
 - **Outbox tables:** three tables with a service prefix, created by Flyway (`schema-initialization.enabled: false`). Completed records are deleted in production.
 - **Known quirk:** on Spring Boot 4, exclude the Spring Cloud Stream auto-configurations if it reaches the classpath transitively. Spring Cloud Stream itself is not used.
 
-Versions to confirm on Maven Central for Spring Boot 4.2: ArcPay runs namastack 1.6.0 on Boot 4.0.6, and `tokens_java` pins 1.8.0.
+**Version:** namastack outbox **2.0.0** (`namastack-outbox-starter-jdbc`), pinned in #5 and recorded in PRD §9; ArcPay runs 1.6.0 on Boot 4.0.6. Where the ArcPay reference differs from 2.0.0 (property names, schema columns and indexes), 2.0.0 wins:
+- The `ingester_` outbox tables follow namastack 2.0.0's Postgres schema.
+- The outbox is explicitly ordered after Flyway: a `DependsOnDatabaseInitializationDetector` marks namastack's database-touching beans as depending on database initialization.
+- 2.0.0 has no no-limit retry setting, so "no retry limit" is `namastack.outbox.retry.max-retries: 2147483647` (`Integer.MAX_VALUE`). A record gives up only when its failure count exceeds that, which an `INT` count never does.
 
 ### 3.2 Event catalogue
 

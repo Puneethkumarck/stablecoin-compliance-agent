@@ -12,12 +12,19 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
+    // The transactional outbox and our own Kafka handler; namastack-outbox-kafka is deliberately not used (design D1).
+    implementation(libs.namastack.outbox.starter.jdbc)
+    implementation("org.springframework.boot:spring-boot-starter-kafka")
     runtimeOnly("org.postgresql:postgresql")
 
     // Shared Testcontainers setup for the integration and business tiers (design D12, D13).
     testFixturesApi("org.springframework.boot:spring-boot-starter-test")
     testFixturesApi("org.testcontainers:testcontainers-postgresql")
     testFixturesApi("org.testcontainers:testcontainers-kafka")
+    // The contract's fixed events and wire-format fixture, for every test tier (project-structure §2).
+    testFixturesApi(testFixtures(project(":ingester:ingester-api")))
+    // KafkaTopicReader reads the records the publishing tests send.
+    testFixturesApi("org.apache.kafka:kafka-clients")
 
     testImplementation(libs.archunit)
     // Negative-test fixtures only: a JPA entity and a Pageable in the domain. Production has neither.
@@ -26,6 +33,11 @@ dependencies {
     // Schema tests read the migrated database with JdbcTemplate; health tests call actuator with RestClient.
     "integrationTestImplementation"("org.springframework:spring-jdbc")
     "integrationTestImplementation"("org.springframework:spring-web")
+    // Publishing tests use the outbox API, Kafka's consumer and admin clients, TransactionTemplate and JsonMapper.
+    "integrationTestImplementation"(libs.namastack.outbox.starter.jdbc)
+    "integrationTestImplementation"("org.springframework.kafka:spring-kafka")
+    "integrationTestImplementation"("org.springframework:spring-tx")
+    "integrationTestImplementation"("tools.jackson.core:jackson-databind")
 }
 
 // ComposeImagesTest compares the root compose.yaml with TestContainerSupport's images (design D13).

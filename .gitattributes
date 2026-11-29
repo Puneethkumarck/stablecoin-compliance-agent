@@ -1,0 +1,2 @@
+# The wire-format fixture holds bytes exactly as sent; no line-ending conversion (design D10).
+ingester/ingester-api/src/testFixtures/resources/wire-format/** -text

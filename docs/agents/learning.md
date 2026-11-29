@@ -25,6 +25,12 @@ At the end of a session, add a lesson for each mistake, dead end or surprise tha
 - **Check the test counts, not just `BUILD SUCCESSFUL`, after moving modules.** Gradle configures a missing module folder as an empty project, so a build with the app modules gone still passed. `settings.gradle.kts` now fails on a missing folder. (2026-11-28, #26)
 - **A test suite sees the module's `implementation` dependencies only at runtime.** To use one in test code (for example `JdbcTemplate` or `RestClient` in an integration test), add it to that suite's `...Implementation` configuration. Seen as `package org.springframework.jdbc.core does not exist` in `compileIntegrationTestJava`. (2026-11-28, #3)
 
+## Tests
+
+- **To override a setting when starting the app from a test with `SpringApplicationBuilder`, pass it as a `--name=value` argument to `run(...)`, not through `.properties(...)`.** Builder properties are defaults, so `application.yml` wins over them. `FreshDatabaseContext` connected to `localhost:5432` instead of the container until the datasource URL became an argument. (2026-11-29, #5)
+- **Seed a wire-format fixture from a live record, not by hand.** Boot's Jackson 3 `JsonMapper` writes a record's components in declaration order, not alphabetically, so a hand-written `value.json` was wrong. The wire-format IT writes the live record to `build/wire-format/` on a mismatch; copy it from there. (2026-11-29, #5)
+- **An `ERROR` from `OutboxInstanceRegistry` ("terminating connection due to unexpected postmaster exit") at the end of an integration run is shutdown noise, not a failure.** The Testcontainers shutdown hook stops PostgreSQL while Spring's hook is still closing the cached contexts. Assert on output captured while the context is open, as `IngesterEmptyDatabaseStartupIT` does. (2026-11-29, #5)
+
 ## Versions and dependencies
 
 - **Spring Boot 4.2 manages JUnit 6, so pick the JUnit 6 variant of test libraries,** for example `archunit-junit6`. Check `spring-boot-dependencies-<version>.pom` before choosing a JUnit 5 artifact. (2026-11-28, #2)
