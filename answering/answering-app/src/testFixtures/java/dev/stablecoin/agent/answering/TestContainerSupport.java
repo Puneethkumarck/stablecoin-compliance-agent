@@ -3,8 +3,13 @@ package dev.stablecoin.agent.answering;
 import static lombok.AccessLevel.PRIVATE;
 
 import lombok.NoArgsConstructor;
+import lombok.SneakyThrows;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import org.apache.kafka.clients.admin.AdminClient;
+import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.lifecycle.Startable;
@@ -54,6 +59,18 @@ public final class TestContainerSupport {
             }
         }
         Runtime.getRuntime().addShutdownHook(new Thread(() -> stopAll(List.of(containers))));
+    }
+
+    /**
+     * Creates topics on the test broker. Answering doesn't create the ingester's topics (the writer owns its topic),
+     * and auto-creation is off, so the tests create them before any context starts (design D7).
+     */
+    @SneakyThrows
+    public static void createTopics(KafkaContainer kafka, NewTopic... topics) {
+        try (var admin =
+                AdminClient.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers()))) {
+            admin.createTopics(List.of(topics)).all().get();
+        }
     }
 
     public static void registerPostgresProperties(DynamicPropertyRegistry registry, PostgreSQLContainer postgres) {

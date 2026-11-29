@@ -53,7 +53,11 @@ Start E6 straight after E4. It is the merge gate on every pull request, so the l
 
 **Blocked by:** none.
 
-**Done when:** `./gradlew build` passes locally and in CI, and an integration test shows one event published in a transaction and recorded once in Answering's inbox.
+**Done when:** `./gradlew build` passes locally and in CI, and the outbox → Kafka → inbox chain is proved by four checks:
+- **Publishing:** `OutboxEventPublishingIT` (#5) shows an event reaching Kafka only when its transaction commits.
+- **Wire format:** `SourceFetchFailedWireFormatIT` (#5) freezes the record the ingester sends as a committed fixture.
+- **Inbox:** `SourceFetchFailedInboxIT` (#7) replays that fixture byte for byte and finds it recorded once in `event_inbox`, with a redelivery skipped.
+- **Whole stack:** the Compose smoke check starts every service from empty volumes and finds each one healthy.
 
 ## E2: MiCA in the Library (#10)
 

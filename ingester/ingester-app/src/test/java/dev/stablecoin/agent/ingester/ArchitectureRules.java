@@ -85,6 +85,22 @@ final class ArchitectureRules {
                 .allowEmptyShould(true);
     }
 
+    // The layered rule considers only our own packages, so it can't see a listener writing to the database itself.
+    static ArchRule applicationDoesNotUsePersistence(String base) {
+        return noClasses()
+                .that()
+                .resideInAPackage(base + ".application..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        "jakarta.persistence..",
+                        "java.sql..",
+                        "org.springframework.jdbc..",
+                        "org.springframework.data.repository..",
+                        "org.springframework.data.jpa..")
+                .allowEmptyShould(true);
+    }
+
     // An adapter is an infrastructure class that implements a domain interface, directly or through a superclass.
     static ArchRule adaptersArePackagePrivate(String base) {
         return classes()

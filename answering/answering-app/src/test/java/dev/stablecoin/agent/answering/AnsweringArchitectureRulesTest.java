@@ -3,6 +3,8 @@ package dev.stablecoin.agent.answering;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.stablecoin.agent.answering.archfixture.applicationjdbc.application.ListenerUsingJdbc;
+import dev.stablecoin.agent.answering.archfixture.applicationjpa.application.ListenerUsingEntityManager;
 import dev.stablecoin.agent.answering.archfixture.applicationtoinfrastructure.application.ApplicationUsingInfrastructure;
 import dev.stablecoin.agent.answering.archfixture.domainjpa.domain.DomainEntity;
 import dev.stablecoin.agent.answering.archfixture.domainspring.domain.DomainUsingSpringWeb;
@@ -32,6 +34,14 @@ class AnsweringArchitectureRulesTest {
 
     static List<Arguments> violations() {
         return List.of(
+                violation(
+                        "applicationjdbc",
+                        ArchitectureRules::applicationDoesNotUsePersistence,
+                        ListenerUsingJdbc.class),
+                violation(
+                        "applicationjpa",
+                        ArchitectureRules::applicationDoesNotUsePersistence,
+                        ListenerUsingEntityManager.class),
                 violation("outsidelayers", ArchitectureRules::classesSitInLayers, StrayClass.class),
                 violation(
                         "domaintoinfrastructure",

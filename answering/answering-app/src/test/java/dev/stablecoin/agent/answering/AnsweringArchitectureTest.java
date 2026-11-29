@@ -2,6 +2,7 @@ package dev.stablecoin.agent.answering;
 
 import static dev.stablecoin.agent.answering.ArchitectureRules.ROOT;
 import static dev.stablecoin.agent.answering.ArchitectureRules.adaptersArePackagePrivate;
+import static dev.stablecoin.agent.answering.ArchitectureRules.applicationDoesNotUsePersistence;
 import static dev.stablecoin.agent.answering.ArchitectureRules.classesSitInLayers;
 import static dev.stablecoin.agent.answering.ArchitectureRules.domainDoesNotUseJpa;
 import static dev.stablecoin.agent.answering.ArchitectureRules.domainUsesOnlyAllowedSpring;
@@ -34,6 +35,11 @@ class AnsweringArchitectureTest {
     @Test
     void shouldKeepJpaOutOfTheDomain() {
         domainDoesNotUseJpa(ROOT).check(PRODUCTION);
+    }
+
+    @Test
+    void shouldKeepPersistenceOutOfTheApplicationLayer() {
+        applicationDoesNotUsePersistence(ROOT).check(PRODUCTION);
     }
 
     @Test
