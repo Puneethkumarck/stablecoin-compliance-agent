@@ -8,7 +8,7 @@
 
 ## 2. Producer-timeout rule (design D2)
 
-- [ ] 2.1 unit: test that the producer-timeout check rejects a `delivery.timeout.ms` that is not below the send wait (read through `new ProducerConfig(props)`, so defaults and string values count) and accepts the production values. Implement it in the producer configuration so startup fails on a breach. Verify the test passes and `IngesterApplicationIT` still starts
+- [x] 2.1 unit: test that the producer-timeout check rejects a `delivery.timeout.ms` that is not below the send wait (read through `new ProducerConfig(props)`, so defaults and string values count) and accepts the production values. Implement it in the producer configuration so startup fails on a breach. Verify the test passes and `IngesterApplicationIT` still starts
 
 ## 3. Handler: configurable wait and stuck-record alert (design D3, D4)
 
