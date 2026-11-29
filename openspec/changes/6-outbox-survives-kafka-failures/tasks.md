@@ -2,9 +2,9 @@
 
 ## 1. Production configuration (design D1, D2, D3, D8)
 
-- [ ] 1.1 unit: write `OutboxConfigurationTest` (main `application.yml`, then with `application-test.yml` layered on top) and watch it fail on the current defaults
-- [ ] 1.2 Set the D1 retry and ordering values and the D3 `sca.outbox` values in the main `application.yml`, and the D2 producer timeouts under `spring.kafka.producer.properties`. Replace the stale "until #6" comment. Add the millisecond backoff to `application-test.yml`. Verify `OutboxConfigurationTest` passes
-- [ ] 1.3 Add `OutboxDeliveryProperties` (package-private record, `@ConfigurationProperties("sca.outbox")`) and enable it. Verify the `IngesterApplicationIT` context starts
+- [x] 1.1 unit: write `OutboxConfigurationTest` (main `application.yml`, then with `application-test.yml` layered on top) and watch it fail on the current defaults
+- [x] 1.2 Set the D1 retry and ordering values and the D3 `sca.outbox` values in the main `application.yml`, and the D2 producer timeouts under `spring.kafka.producer.properties`. Replace the stale "until #6" comment. Add the millisecond backoff to `application-test.yml`. Verify `OutboxConfigurationTest` passes
+- [x] 1.3 Add `OutboxDeliveryProperties` (package-private record, `@ConfigurationProperties("sca.outbox")`) and enable it. Verify the `IngesterApplicationIT` context starts
 
 ## 2. Producer-timeout rule (design D2)
 
