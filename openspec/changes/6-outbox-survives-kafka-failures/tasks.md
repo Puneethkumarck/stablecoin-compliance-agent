@@ -34,7 +34,7 @@
 
 ## 7. Integration checks
 
-- [ ] 7.1 Run `./gradlew spotlessApply`, then `./gradlew build` with `DOCKER_HOST` set to the OrbStack socket. Verify it is green, and that the integration-test count rose by the new ITs
+- [x] 7.1 Run `./gradlew spotlessApply`, then `./gradlew build` with `DOCKER_HOST` set to the OrbStack socket. Verify it is green, and that the integration-test count rose by the new ITs
 
 ## Workflow follow-up
 
