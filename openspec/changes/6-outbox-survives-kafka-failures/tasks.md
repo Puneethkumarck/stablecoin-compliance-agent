@@ -12,8 +12,8 @@
 
 ## 3. Handler: configurable wait and stuck-record alert (design D3, D4)
 
-- [ ] 3.1 unit: extend `KafkaOutboxHandlerTest`. A failure younger than `stuckAfter` rethrows with no count and no stuck-record log. A failure older than it, from the send or from before it (missing event id), rethrows, increments `sca.outbox.records.stuck{topic}` once and logs at `ERROR` with the record id, key, topic and failure count. The send waits the configured `sendTimeout`. Use a fixed `Clock` and a `SimpleMeterRegistry`. Watch the tests fail
-- [ ] 3.2 Inject `OutboxDeliveryProperties`, `Clock` and `MeterRegistry` into `KafkaOutboxHandler`, and add a `Clock.systemUTC()` bean in a package-private messaging configuration. Verify the 3.1 tests and the existing publishing ITs pass
+- [x] 3.1 unit: extend `KafkaOutboxHandlerTest`. A failure younger than `stuckAfter` rethrows with no count and no stuck-record log. A failure older than it, from the send or from before it (missing event id), rethrows, increments `sca.outbox.records.stuck{topic}` once and logs at `ERROR` with the record id, key, topic and failure count. The send waits the configured `sendTimeout`. Use a fixed `Clock` and a `SimpleMeterRegistry`. Watch the tests fail
+- [x] 3.2 Inject `OutboxDeliveryProperties`, `Clock` and `MeterRegistry` into `KafkaOutboxHandler`, and add a `Clock.systemUTC()` bean in a package-private messaging configuration. Verify the 3.1 tests and the existing publishing ITs pass
 
 ## 4. A Kafka broker that can be cut off (design D5, D6)
 
