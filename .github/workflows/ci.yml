@@ -73,6 +73,10 @@ jobs:
       # Writes its cache, the local build cache included, only on main; pull requests read main's (#51 design D1).
       - uses: gradle/actions/setup-gradle@v6
         if: ${{ needs.changes.outputs.gradle != 'false' }}
+        # TEMPORARY (#51 task 6.1): lets this pull request write a cache scoped to itself, so a re-run can
+        # show FROM-CACHE. Reverted in the next commit.
+        with:
+          cache-read-only: false
 
       # The web app is checked inside this required job, so a web error blocks the merge (#9 design D4).
       # It runs first because it fails faster than the Gradle build.
